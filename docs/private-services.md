@@ -52,13 +52,17 @@ sudo -u miniflux env DATABASE_URL='user=miniflux host=/run/postgresql dbname=min
 
 ## Enroll an iPhone
 
-Install Tailscale from the App Store. In iOS Settings, open the Tailscale app
-settings and set **Alternate Coordination Server URL** to
-`https://headscale.goobhub.org`. Reopen Tailscale and sign in. Follow the
-[Headscale iOS instructions](https://docs.headscale.org/usage/connect/apple/) if
-the app already has a Tailscale account. Approve the iPhone by running the
-registration command shown in the login page on the NUC as root, with
-`--user john`. Keep the pending registration ID private.
+Install Tailscale from the App Store. In Tailscale, tap the account icon,
+choose **Log in…**, open the options menu, and select **Use custom coordination
+server**. Enter `https://headscale.goobhub.org` and open the login page.
+Approve the iPhone from the NUC using the Auth ID shown on that page.
+Keep the pending registration ID private.
+
+```sh
+sudo headscale auth register --user john --auth-id '<ID from the iPhone>'
+```
+
+See the [Headscale iOS instructions](https://headscale.goobhub.org/apple).
 
 With the VPN connected, open `http://rss.tail.goobhub.org:8681` in Safari and
 sign in to Miniflux. Test once with Wi-Fi off, then disconnect Tailscale and
