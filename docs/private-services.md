@@ -22,9 +22,9 @@ curl --fail https://headscale.goobhub.org/health
 curl --fail http://127.0.0.1:8681/healthcheck
 ```
 
-If the first certificate order ran before public DNS became visible, check
-`ddns-cloudflare.service` and then start
-`acme-order-renew-headscale.goobhub.org.service` once the record resolves publicly.
+If the first certificate order runs before public DNS becomes visible, NixOS
+retries the order after 15 minutes. The certificate needs to be trusted before
+enrolling devices.
 
 On the NUC, create the Headscale user and enroll the NUC using a single-use key.
 
