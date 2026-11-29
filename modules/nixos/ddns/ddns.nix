@@ -26,6 +26,7 @@ let
     label = if record.name == null then record.recordName else record.name;
     zone_name = record.zoneName;
     record_name = record.recordName;
+    ensure_dns_only = record.ensureDnsOnly;
   }) cfg.records;
 
   recordsFile = pkgs.writeText "ddns-records.json"
@@ -57,6 +58,12 @@ in
             recordName = lib.mkOption {
               type = lib.types.str;
               description = "Record name to update (e.g. home.example.com).";
+            };
+
+            ensureDnsOnly = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Create the A record if missing and keep Cloudflare proxying disabled.";
             };
           };
         })

@@ -79,6 +79,7 @@ def update_a_record(client, record, current_ip, zone_cache):
     zone_name = record.get("zone_name")
     record_name = record.get("record_name")
     label = record.get("label") or record_name
+    ensure_dns_only = record.get("ensure_dns_only", False)
 
     if not zone_name or not record_name:
         print(f"Skipping record with missing zone_name/record_name: {record}")
@@ -97,7 +98,18 @@ def update_a_record(client, record, current_ip, zone_cache):
     # Look for current A record info
     matches = [item for item in records.result if item.type == "A" and item.name == record_name]
     if not matches:
-        print(f"\n{label}: A record not found for {record_name}")
+        if ensure_dns_only:
+            client.dns.records.create(
+                zone_id=zone_id,
+                type="A",
+                name=record_name,
+                content=current_ip,
+                ttl=120,
+                proxied=False,
+            )
+            print(f"Created DNS-only A record for {label}")
+        else:
+            print(f"\n{label}: A record not found for {record_name}")
         return
     if len(matches) > 1:
         print(f"\n{label}: multiple A records found for {record_name}; using first result")
@@ -105,10 +117,11 @@ def update_a_record(client, record, current_ip, zone_cache):
     record_item = matches[0]
     print(f"\n{label}, A record: {record_item.content}")
 
-    if record_item.content == current_ip:
-        print("IPs match, no need to change")
+    proxied = record_item.proxied and not ensure_dns_only
+    if record_item.content == current_ip and record_item.proxied == proxied:
+        print("Record already up to date")
     else:
-        print("IPs do not match. Taking action to update A record...")
+        print("Updating A record...")
 
         client.dns.records.update(
             zone_id=zone_id,
@@ -117,7 +130,7 @@ def update_a_record(client, record, current_ip, zone_cache):
             name=record_item.name,
             content=current_ip,
             ttl=int(record_item.ttl),    # keep the same
-            proxied=record_item.proxied  # keep the same
+            proxied=proxied
         )
 
         print("Record updated successfully!")

@@ -21,6 +21,7 @@
     ./router-networking.nix
     ./router-monitoring.nix
     ./router-users.nix
+    ./private-services.nix
     ../../modules/nixos/vaultwarden/vaultwarden.nix
     ../../modules/nixos/blog-static.nix
     ../../modules/nixos/ddns/ddns.nix
