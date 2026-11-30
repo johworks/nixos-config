@@ -28,6 +28,11 @@ configuration, documentation, logs, or commit history.
 - Format changes and run checks appropriate to their scope. Use the Nix daemon
   without sudo and `--no-write-lock-file` for routine evaluation and builds.
   Run `nix --store daemon flake check --no-write-lock-file` before switching.
+- Use `nix build --no-link` for routine verification builds. The default
+  `result` symlink keeps the build output and its dependencies alive during
+  garbage collection. Add `--print-out-paths` if you need the store path. If a
+  workflow needs a persistent link, use a task-specific `--out-link` and remove
+  the link when the workflow is finished.
 - Agents currently have no sudo access. Do not probe with `sudo -n`, request a
   sudo password, or attempt manual host activation (`nixos-rebuild switch/test/boot`
   or `switch-to-configuration`), including through SSH or an escalation request.
