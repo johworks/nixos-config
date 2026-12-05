@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  pkgsUnstable,
   inputs,
   ...
 }:
@@ -113,7 +112,6 @@
     git
     sbctl
     discord
-    pkgsUnstable.element-desktop
     (pkgs.callPackage ./grok-bot.nix { })
   ];
 

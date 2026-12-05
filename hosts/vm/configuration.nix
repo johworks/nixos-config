@@ -1,7 +1,6 @@
 {
   config,
   pkgs,
-  pkgsUnstable,
   inputs,
   ...
 }:
@@ -49,7 +48,6 @@ in
   environment.systemPackages = with pkgs; [
     vim
     wget
-    pkgsUnstable.element-desktop
 
     home-manager
 
