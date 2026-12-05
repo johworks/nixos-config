@@ -4,6 +4,6 @@ Use `hyprlab` for Hyprland-specific verification from the public flake. Inspect 
 
 Hyprland 0.56.2 warned that legacy Hyprlang support would be removed in 0.57. Check the compositor's warning output as well as `configerrors` when changing formats.
 
-Plasma is the desktop fallback while Hyprland is being tried. Validate monitors and scaling, GPU, audio, screen sharing, lock and suspend on the physical desktop before changing its default session. The VM cannot establish those workflows on actual hardware.
+Physical desktop validation covers monitors and scaling, GPU, audio, screen sharing, lock and suspend.
 
 On 23 October 2026, the desktop guest passed 16 smoke checks with eight screenshots inspected. An offline guest deployment survived reboot, and a guest write to the same absolute path as a host probe left the host file intact. [Lab boundaries](nixos-lab.md)

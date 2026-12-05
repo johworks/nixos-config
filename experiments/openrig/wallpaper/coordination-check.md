@@ -16,8 +16,8 @@ the result to `dev-reviewer@weather-wallpaper`. Include the actual test summary
 and this check's constraints. Do not make repository edits or create Beads.
 
 Reviewer: claim the handoff, inspect the builder's result, read the existing
-wallpaper README, and check for source diffs under `wallpapers/cellular/` and
-`hosts/desktop/cellular-wallpaper.nix`. Do not rerun the test without a reason.
+wallpaper README, and check for source diffs under `wallpapers/cellular/`.
+Do not rerun the test without a reason.
 Hand a short verdict to the lead, explicitly identifying it as this setup
 check's result, with the original lead assignment ID. Make no source edits.
 

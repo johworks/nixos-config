@@ -30,12 +30,6 @@ in
 {
   home.packages = [ voxtype ];
 
-  programs.plasma.hotkeys.commands.voxtype = {
-    name = "Toggle voice dictation";
-    key = "Meta+Shift+D";
-    command = "${voxtype}/bin/voxtype record toggle";
-  };
-
   systemd.user.services.voxtype = {
     Unit = {
       Description = "Local voice dictation";

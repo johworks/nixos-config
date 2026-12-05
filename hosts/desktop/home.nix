@@ -12,7 +12,6 @@ let
 in
 {
   imports = [
-    inputs.plasma-manager.homeModules.plasma-manager
     ../../modules/home/profiles/base.nix
     ../../modules/home/profiles/desktop.nix
     ../../modules/home/profiles/wayland.nix
@@ -22,7 +21,6 @@ in
     ../../modules/home/firefox.nix
     ../../modules/home/git.nix
     ../../modules/home/ssh.nix
-    ./cellular-wallpaper.nix
     ./voxtype.nix
     (inputs.shared-nvim + "/home-manager/nvim.nix")
   ];
@@ -36,7 +34,6 @@ in
     settings.window_padding_width = 8;
   };
 
-  # Plasma remains available in SDDM while the new session is tested.
   desktop.hyprland = {
     enable = true;
     wallpaper = "${import ../../wallpapers/ice-kingdom.nix { inherit pkgs; }}";
@@ -70,7 +67,6 @@ in
     };
   };
   programs.hyprlock.enable = true;
-  # Do not start the Hyprland bar in the Plasma fallback session.
   systemd.user.services.waybar = {
     Unit.PartOf = lib.mkForce [ "hyprland-session.target" ];
     Install.WantedBy = lib.mkForce [ "hyprland-session.target" ];
@@ -87,80 +83,6 @@ in
     "SUPER, L, exec, hyprlock"
     "SUPER ALT, S, exec, systemctl sleep"
   ];
-
-  programs.plasma = {
-    enable = true;
-    configFile.kdeglobals.General = {
-      TerminalApplication = "kitty";
-      TerminalService = "kitty.desktop";
-    };
-    # Set the count without replacing KWin's existing desktop IDs.
-    configFile.kwinrc.Desktops.Number = 10;
-    shortcuts = {
-      "org.kde.konsole.desktop"._launch = [ ];
-      "kitty.desktop"._launch = "Ctrl+Alt+T";
-      kwin = {
-        "Switch to Desktop 1" = [
-          "Ctrl+F1"
-          "Meta+1"
-        ];
-        "Switch to Desktop 2" = [
-          "Ctrl+F2"
-          "Meta+2"
-        ];
-        "Switch to Desktop 3" = [
-          "Ctrl+F3"
-          "Meta+3"
-        ];
-        "Switch to Desktop 4" = [
-          "Ctrl+F4"
-          "Meta+4"
-        ];
-        "Switch to Desktop 5" = "Meta+5";
-        "Switch to Desktop 6" = "Meta+6";
-        "Switch to Desktop 7" = "Meta+7";
-        "Switch to Desktop 8" = "Meta+8";
-        "Switch to Desktop 9" = "Meta+9";
-        "Switch to Desktop 10" = "Meta+0";
-        # KWin uses the shifted symbol for these shortcuts on the US layout.
-        "Window to Desktop 1" = [ ];
-        "Window to Desktop 2" = [ ];
-        "Window to Desktop 3" = [ ];
-        "Window to Desktop 4" = [ ];
-        "Window to Desktop 5" = [ ];
-        "Window to Desktop 6" = [ ];
-        "Window to Desktop 7" = [ ];
-        "Window to Desktop 8" = [ ];
-        "Window to Desktop 9" = [ ];
-        "Window to Desktop 10" = [ ];
-        "Move and follow to desktop 1" = "Meta+!";
-        "Move and follow to desktop 2" = "Meta+@";
-        "Move and follow to desktop 3" = "Meta+#";
-        "Move and follow to desktop 4" = "Meta+$";
-        "Move and follow to desktop 5" = "Meta+%";
-        "Move and follow to desktop 6" = "Meta+^";
-        "Move and follow to desktop 7" = "Meta+&";
-        "Move and follow to desktop 8" = "Meta+*";
-        "Move and follow to desktop 9" = "Meta+(";
-        "Move and follow to desktop 10" = "Meta+)";
-        view_actual_size = [ ];
-      };
-      plasmashell = {
-        "activate task manager entry 1" = [ ];
-        "activate task manager entry 2" = [ ];
-        "activate task manager entry 3" = [ ];
-        "activate task manager entry 4" = [ ];
-        "activate task manager entry 5" = [ ];
-        "activate task manager entry 6" = [ ];
-        "activate task manager entry 7" = [ ];
-        "activate task manager entry 8" = [ ];
-        "activate task manager entry 9" = [ ];
-      };
-    };
-  };
-
-  programs.plasma.configFile.kwinrc.Plugins.move-followEnabled = true;
-  xdg.dataFile."kwin/scripts/move-follow".source = ./kwin-move-follow;
 
   home.packages = [
     opencode
