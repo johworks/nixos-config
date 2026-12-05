@@ -82,6 +82,15 @@
     }@inputs:
     let
       system = "x86_64-linux";
+      nixosLabSource =
+        with nixpkgsUnstable.lib.fileset;
+        toSource {
+          root = ./scripts;
+          fileset = unions [
+            ./scripts/nixos-lab
+            ./scripts/hyprland-lab/lab.py
+          ];
+        };
 
       mkPkgs =
         nixpkgsInput:
@@ -111,6 +120,8 @@
       formatter.${system} = pkgsUnstable.nixfmt;
 
       packages.${system} = {
+        flake-checks = pkgsStable.linkFarm "flake-checks" self.checks.${system};
+
         nixos-lab = pkgsUnstable.writeShellApplication {
           name = "nixos-lab";
           runtimeInputs = with pkgsUnstable; [
@@ -119,7 +130,7 @@
             git
           ];
           text = ''
-            exec ${pkgsUnstable.python3}/bin/python3 ${./scripts}/nixos-lab/lab.py "$@"
+            exec ${pkgsUnstable.python3}/bin/python3 ${nixosLabSource}/nixos-lab/lab.py "$@"
           '';
         };
 
@@ -145,7 +156,7 @@
             git
           ];
           text = ''
-            exec ${pkgsUnstable.python3}/bin/python3 ${./scripts/hyprland-lab/lab.py} "$@"
+            exec ${pkgsUnstable.python3}/bin/python3 ${./scripts/hyprland-lab}/lab.py "$@"
           '';
         };
       };
@@ -171,7 +182,7 @@
             '';
 
         nixos-lab = pkgsUnstable.runCommand "nixos-lab-tests" { } ''
-          cp -r ${./scripts} scripts
+          cp -r ${nixosLabSource} scripts
           chmod -R u+w scripts
           ${pkgsUnstable.python3}/bin/python3 -m unittest discover -s scripts/nixos-lab -v
           touch "$out"

@@ -4,6 +4,8 @@ The operator approves and activates physical-host updates. Reboots are planned s
 
 Candidate reports, logs, VM disks, and GC roots live together under the update state directory. Keep it private. After review, remove obsolete run roots with their artifacts so the store can collect them.
 
+The preparer builds the candidate’s declared checks and the selected host outputs. The flake also exposes the checks together as `packages.x86_64-linux.flake-checks` for manual validation. A full flake check evaluates every host, which can realize unrelated closures while reference replacements are active.
+
 ## Signal recovery
 
 Use the existing personal account's **Linked Devices** flow and scan the QR shown by the NUC transport's `link` command. Choose **Don't Transfer History** if offered. Registering the existing phone number as a new account would replace its registration. Use Note to Self for status only. Messages cannot serve as commands, approvals, or activation requests.

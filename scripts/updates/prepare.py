@@ -171,8 +171,10 @@ class Preparation:
         changed = self.step("changed-nix", ["git", "diff", "--name-only", self.report["base_commit"], "HEAD", "--", "*.nix"], self.candidate)
         if changed.strip():
             self.step("format", ["nixfmt", "--check", *changed.splitlines()], self.candidate)
+        candidate_url = f"git+file://{quote(str(self.candidate))}?rev={self.report['candidate_commit']}"
+        checks = f"builtins.attrValues (builtins.getFlake {json.dumps(candidate_url)}).checks.x86_64-linux"
         self.step("flake-check", ["nix", "--store", "daemon", "--max-jobs", "1", "--cores", "2",
-                  "flake", "check", "--no-write-lock-file"], self.candidate)
+                  "build", "--no-link", "--no-write-lock-file", "--expr", checks], self.candidate)
         for host in self.args.host:
             root = self.run / "roots" / host
             self.step("build-" + host, ["nix", "--store", "daemon", "--max-jobs", "1", "--cores", "2", "build", "--no-write-lock-file",
@@ -239,7 +241,7 @@ class Preparation:
         prompt = (
             "Repair this isolated NixOS update candidate. Failure: " + str(reason) + ". "
             "Read .worker/failure.txt and relevant source. Make the smallest justified fix. "
-            "The coordinator owns Beads, Git commits, flake checks and builds; do not run bd or commit. "
+            "The coordinator owns Beads, Git commits, checks and builds; do not run bd or commit. "
             "Do not activate/reboot hosts, contact live services/databases, start other agents, weaken TLS, "
             "remove checks, alter trust/privilege policy, or bypass switch inhibitors. "
             "Commands are limited to this candidate and runtime tools; no network or host credentials. "

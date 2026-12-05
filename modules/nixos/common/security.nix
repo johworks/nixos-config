@@ -13,6 +13,7 @@ let
     "emSign ECC Root CA - C3"
   ];
   packageSets = [ pkgs ] ++ lib.optional (pkgs.path != pkgsUnstable.path) pkgsUnstable;
+  pipVersion = "26.2.2";
   pipWheel = pkgs.fetchurl {
     url = "https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl";
     sha256 = "fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70";
@@ -39,21 +40,40 @@ let
         in
         [
           {
-            # New venvs must not bootstrap pip from CPython's old bundled wheel.
             oldDependency = python;
-            newDependency = python.overrideAttrs (old: {
-              postInstall = (old.postInstall or "") + ''
-                ensurepipDir="$out/lib/${python.libPrefix}/ensurepip"
-                ensurepipWheel=$(basename "$ensurepipDir"/_bundled/pip-*.whl)
-                ensurepipVersion="''${ensurepipWheel#pip-}"
-                ensurepipVersion="''${ensurepipVersion%%-*}"
-                if [ "$(printf '%s\n' "$ensurepipVersion" 26.2.2 | sort -V | head -n1)" != 26.2.2 ]; then
-                  rm "$ensurepipDir"/_bundled/pip-*.whl
-                  cp ${pipWheel} "$ensurepipDir/_bundled/pip-26.2.2-py3-none-any.whl"
-                  sed -i 's/^_PIP_VERSION = .*/_PIP_VERSION = "26.2.2"/' "$ensurepipDir/__init__.py"
-                fi
-              '';
-            });
+            newDependency =
+              packages.runCommandLocal python.name
+                {
+                  nativeBuildInputs = [ packages.nix.out ];
+                  disallowedReferences = [ python ];
+                }
+                ''
+                  set -o pipefail
+                  # Rewrite self-references in the packaged interpreter before changing its wheel.
+                  oldName=$(basename ${python})
+                  newName=$(basename "$out")
+                  test "''${oldName:33}" = "''${newName:33}"
+                  nix-store --dump ${python} \
+                    | sed "s/''${oldName:0:32}/''${newName:0:32}/g" \
+                    | nix-store --restore "$out"
+
+                  ensurepipDir="$out/lib/${python.libPrefix}/ensurepip"
+                  bundledWheel=("$ensurepipDir"/_bundled/pip-*.whl)
+                  test "''${#bundledWheel[@]}" -eq 1
+                  test -f "''${bundledWheel[0]}"
+                  bundledVersion=$(basename "''${bundledWheel[0]}")
+                  bundledVersion="''${bundledVersion#pip-}"
+                  bundledVersion="''${bundledVersion%%-*}"
+                  if [ "$bundledVersion" != "${pipVersion}" ] &&
+                     [ "$(printf '%s\n' "$bundledVersion" "${pipVersion}" | sort -V | head -n1)" = "$bundledVersion" ]; then
+                    chmod u+w "$ensurepipDir" "$ensurepipDir/_bundled"
+                    rm "''${bundledWheel[0]}"
+                    cp ${pipWheel} "$ensurepipDir/_bundled/pip-${pipVersion}-py3-none-any.whl"
+                    substituteInPlace "$ensurepipDir/__init__.py" \
+                      --replace-fail "_PIP_VERSION = \"$bundledVersion\"" '_PIP_VERSION = "${pipVersion}"'
+                    rm -rf "$ensurepipDir/__pycache__"
+                  fi
+                '';
           }
           {
             oldDependency = certifi;

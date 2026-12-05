@@ -39,9 +39,10 @@ p=pathlib.Path.cwd()
 if 'update' in sys.argv:
     lock=json.loads((p/'flake.lock').read_text()); lock['updated']=True
     (p/'flake.lock').write_text(json.dumps(lock))
-if 'check' in sys.argv and (p/'value').read_text() != 'healthy':
+if '--expr' in sys.argv and (p/'value').read_text() != 'healthy':
     print('Expected value file to contain healthy'); sys.exit(1)
-if 'build' in sys.argv:
+assert 'check' not in sys.argv
+if 'build' in sys.argv and '--expr' not in sys.argv:
     root=pathlib.Path(sys.argv[sys.argv.index('--out-link')+1])
     root.unlink(missing_ok=True); root.symlink_to({json.dumps(system)})
 ''')
@@ -91,6 +92,12 @@ root=pathlib.Path(sys.argv[sys.argv.index('-C')+1]); (root/'value').write_text('
         self.assertNotEqual(report["candidate_commit"], self.base)
         self.assertEqual(report["lock_sha256"], prepare.digest(job.candidate / "flake.lock"))
         self.assertEqual(report["hosts"]["desktop"]["status"], "built")
+        builds = [step for step in report["steps"] if "build" in step["command"]]
+        self.assertEqual([step["name"] for step in builds], ["flake-check", "build-desktop"])
+        self.assertIn("--no-link", builds[0]["command"])
+        self.assertIn(f"?rev={report['candidate_commit']}", builds[0]["command"][-1])
+        self.assertTrue(builds[0]["command"][-1].endswith(".checks.x86_64-linux"))
+        self.assertEqual(builds[1]["command"][-1], ".#nixosConfigurations.desktop.config.system.build.toplevel")
         self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.base)
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.assertNotIn("updated", (self.repo / "flake.lock").read_text())
@@ -130,7 +137,7 @@ root=pathlib.Path(sys.argv[sys.argv.index('-C')+1]); (root/'value').write_text('
         self.assertEqual((self.repo / "value").read_text(), "broken")
 
     def test_retries_are_bounded(self):
-        self.write_program("nix", "import sys\nsys.exit(1 if 'check' in sys.argv else 0)")
+        self.write_program("nix", "import sys\nsys.exit(1 if '--expr' in sys.argv else 0)")
         self.write_program("codex", "import sys\nsys.stdin.read()")
         result, _, report = self.run_preparation(repair_attempts=2)
         self.assertEqual(result, 1)
@@ -200,7 +207,7 @@ assert 'failure' not in r and 'steps' not in r
         self.assertEqual(report["notification"], "submitted")
 
     def test_failure_diagnostics_are_structured_and_do_not_send_logs(self):
-        self.write_program("nix", "import sys\nprint('Certs in blocklist but not in cert store: PRIVATE LOG')\nsys.exit(1 if 'check' in sys.argv else 0)")
+        self.write_program("nix", "import sys\nprint('Certs in blocklist but not in cert store: PRIVATE LOG')\nsys.exit(1 if '--expr' in sys.argv else 0)")
         self.write_program("ssh", '''
 import json, sys
 r=json.load(sys.stdin)
