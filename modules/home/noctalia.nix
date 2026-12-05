@@ -19,6 +19,16 @@ let
   cfg = config.desktop.hyprland;
   inherit (config.theme) colors name;
   toml = pkgs.formats.toml { };
+  terminalColors = {
+    black = colors.background;
+    red = colors.alert;
+    green = "#8fcd9b";
+    yellow = "#e4c47a";
+    blue = colors.accentAlt;
+    magenta = "#c5b4ed";
+    cyan = colors.accent;
+    white = colors.muted;
+  };
 in
 {
   imports = [ ./noctalia-keybinds.nix ];
@@ -59,6 +69,21 @@ in
         shadow = colors.background;
         hover = colors.surfaceAlt;
         on_hover = colors.foreground;
+
+        # Noctalia requires terminal colors even for a palette used by the bar.
+        terminal = {
+          background = colors.background;
+          foreground = colors.foreground;
+          cursor = colors.accent;
+          cursor_text = colors.background;
+          selection_bg = colors.surfaceAlt;
+          selection_fg = colors.foreground;
+          normal = terminalColors;
+          bright = terminalColors // {
+            black = colors.surfaceAlt;
+            white = colors.foreground;
+          };
+        };
       };
     };
     xdg.configFile."noctalia/config.toml".source = toml.generate "noctalia-config.toml" (
