@@ -6,6 +6,7 @@
 }:
 {
   imports = [
+    ../../modules/nixos/common/rebuild-approval.nix
     (modulesPath + "/virtualisation/qemu-vm.nix")
     ../../scripts/nixos-lab/qemu.nix
   ];
@@ -82,6 +83,21 @@
   };
   systemd.services.sshd.requires = [ "lab-access.service" ];
 
+  programs.noctalia.enable = true;
+
+  # Virtual devices let the output selector be tested inside the guest.
+  systemd.user.services.pipewire-pulse.wantedBy = [ "default.target" ];
+  services.pipewire.extraConfig.pipewire-pulse."50-lab-audio-sinks"."pulse.cmd" = [
+    {
+      cmd = "load-module";
+      args = "module-null-sink sink_name=lab_speakers sink_properties=device.description=VM-Speakers";
+    }
+    {
+      cmd = "load-module";
+      args = "module-null-sink sink_name=lab_headphones sink_properties=device.description=VM-Headphones";
+    }
+  ];
+
   environment.systemPackages = with pkgs; [
     grim
     wtype
@@ -89,7 +105,16 @@
     curl
   ];
   home-manager.users.john = {
-    wayland.windowManager.hyprland.settings.monitor = lib.mkForce [ ",1600x900@60,auto,1" ];
+    imports = [ ./voxtype.nix ];
+    desktop.hyprland.noctalia.enable = true;
+    wayland.windowManager.hyprland.settings.monitor = [
+      {
+        output = "";
+        mode = "1600x900@60";
+        position = "auto";
+        scale = 1;
+      }
+    ];
     # Tracking stays on the host, without granting the guest the NUC SSH key.
     systemd.user.services.beads-tunnel = lib.mkForce { };
   };

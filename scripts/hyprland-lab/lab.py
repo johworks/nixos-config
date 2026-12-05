@@ -122,6 +122,10 @@ exec "$@"
 
     def start(self):
         if self.running():
+            if self.args.microphone and not any(
+                device["id"] == "lab-microphone" for device in self.qmp("query-audiodevs")
+            ):
+                raise RuntimeError("Stop the guest before starting with --microphone")
             self.wait_ready()
             return
         if not os.access("/dev/kvm", os.R_OK | os.W_OK):
@@ -184,16 +188,27 @@ exec "$@"
         )
         (launcher,) = (directory / "base" / "bin").glob("run-*-vm")
         display = (
-            "gtk,gl=on"
+            "gtk,gl=on,grab-on-hover=on"
             if self.args.window
             else f"egl-headless,rendernode={self.args.rendernode}"
         )
+        audio_options = []
+        if self.args.microphone:
+            audio_options = [
+                "-audiodev",
+                "pipewire,id=lab-microphone",
+                "-device",
+                "ich9-intel-hda",
+                "-device",
+                "hda-micro,audiodev=lab-microphone",
+            ]
         with (directory / "qemu.log").open("ab") as log:
             process = subprocess.Popen(
                 [
                     str(launcher),
                     "-display",
                     display,
+                    *audio_options,
                     "-qmp",
                     f"unix:{directory / 'qmp.sock'},server=on,wait=off",
                     "-pidfile",
@@ -416,12 +431,21 @@ exec "$@"
                     "systemctl",
                     "--user",
                     "is-active",
-                    "waybar.service",
+                    "voxtype.service",
                     "xdg-desktop-portal-hyprland.service",
                 ],
                 capture=True,
             )
-            check("Waybar and Hyprland portal active", True)
+            def has_layer(namespace):
+                return any(
+                    layer["namespace"].startswith(namespace)
+                    for monitor in data("hyprctl", "layers", "-j").values()
+                    for level in monitor["levels"].values()
+                    for layer in level
+                )
+
+            wait_for("Noctalia top bar active", lambda: has_layer("noctalia-bar-"))
+            check("Voxtype and Hyprland portal active", True)
             mounts = (
                 self.ssh(["findmnt", "-rn", "-o", "FSTYPE"], capture=True)
                 .stdout.decode()
@@ -455,7 +479,7 @@ for host, port in [("10.0.2.2", int(sys.argv[1])), ("192.168.10.1", 22), ("1.1.1
             time.sleep(1)
             self.screenshot(artifacts / "01-desktop.png")
             count = len(terminals())
-            self.key("meta_l-q")
+            self.key("meta_l-ret")
             wait_for("terminal keyboard binding", lambda: len(terminals()) > count)
             self.click(800, 450, "left")
             proof = f"HYPRLAB_INPUT_OK_{time.time_ns()}"
@@ -479,14 +503,8 @@ for host, port in [("10.0.2.2", int(sys.argv[1])), ("192.168.10.1", 22), ("1.1.1
                 ),
             )
             self.screenshot(artifacts / "02-terminal.png")
-            self.key("meta_l-r")
-            wait_for(
-                "application launcher binding",
-                lambda: (
-                    b"wofi"
-                    in self.session(["hyprctl", "layers", "-j"], capture=True).stdout
-                ),
-            )
+            self.key("meta_l-spc")
+            wait_for("application launcher binding", lambda: has_layer("noctalia-panel"))
             self.session(["wtype", "--", "kitty"])
             self.screenshot(artifacts / "03-launcher.png")
             count = len(terminals())
@@ -503,22 +521,30 @@ for host, port in [("10.0.2.2", int(sys.argv[1])), ("192.168.10.1", 22), ("1.1.1
             time.sleep(1)
             self.screenshot(artifacts / "04b-split.png")
             self.key("meta_l-j")
-            original_border = data("hyprctl", "getoption", "general:border_size", "-j")[
-                "int"
-            ]
+            def border_size():
+                return int(self.session(
+                    ["hyprctl", "repl", 'hl.get_config("general.border_size")'],
+                    capture=True,
+                ).stdout)
+
+            original_border = border_size()
             temporary_border = 10 if original_border != 10 else 2
             report["visualExperiment"] = {
-                "option": "general:border_size",
+                "option": "general.border_size",
                 "original": original_border,
                 "temporary": temporary_border,
             }
             self.session(
-                ["hyprctl", "keyword", "general:border_size", str(temporary_border)],
+                [
+                    "hyprctl",
+                    "eval",
+                    f"hl.config({{ general = {{ border_size = {temporary_border} }} }})",
+                ],
                 capture=True,
             )
             check(
                 "live visual change applied",
-                data("hyprctl", "getoption", "general:border_size", "-j")["int"]
+                border_size()
                 == temporary_border,
             )
             time.sleep(1)
@@ -526,7 +552,7 @@ for host, port in [("10.0.2.2", int(sys.argv[1])), ("192.168.10.1", 22), ("1.1.1
             self.session(["hyprctl", "reload"], capture=True)
             check(
                 "visual change restored",
-                data("hyprctl", "getoption", "general:border_size", "-j")["int"]
+                border_size()
                 == original_border,
             )
             check(
@@ -537,7 +563,7 @@ for host, port in [("10.0.2.2", int(sys.argv[1])), ("192.168.10.1", 22), ("1.1.1
             )
             time.sleep(1)
             self.screenshot(artifacts / "06-restored.png")
-            self.key("meta_l-e")
+            self.key("meta_l-shift-f")
             wait_for(
                 "file manager keyboard binding",
                 lambda: any(
@@ -581,13 +607,18 @@ for host, port in [("10.0.2.2", int(sys.argv[1])), ("192.168.10.1", 22), ("1.1.1
                             [
                                 "hyprctl",
                                 "dispatch",
-                                "closewindow",
-                                "address:" + client["address"],
+                                "hl.dsp.window.close({ window = "
+                                + json.dumps("address:" + client["address"])
+                                + " })",
                             ],
                             capture=True,
                         )
                 self.session(
-                    ["hyprctl", "dispatch", "workspace", str(old_workspace)],
+                    [
+                        "hyprctl",
+                        "dispatch",
+                        f'hl.dsp.focus({{ workspace = "{old_workspace}" }})',
+                    ],
                     capture=True,
                 )
         print(json.dumps(report, indent=2))
@@ -621,6 +652,11 @@ def main():
     )
     start.add_argument("--port", type=int, default=2222)
     start.add_argument("--rendernode", default="/dev/dri/renderD128")
+    start.add_argument(
+        "--microphone",
+        action="store_true",
+        help="Connect the host’s default microphone via PipeWire",
+    )
     execute = sub.add_parser("exec")
     execute.add_argument("--root", action="store_true")
     execute.add_argument("argv", nargs=argparse.REMAINDER)

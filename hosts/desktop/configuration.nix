@@ -11,6 +11,7 @@
     ../../modules/nixos/common/base.nix
     ../../modules/nixos/common/maintenance.nix
     ../../modules/nixos/common/hyprland.nix
+    ../../modules/nixos/common/rebuild-approval.nix
   ];
 
   boot.loader.systemd-boot.enable = lib.mkForce false;
@@ -63,6 +64,8 @@
   services.displayManager.sddm.enable = true;
   services.desktopManager.plasma6.enable = true;
   programs.hyprlock.enable = true;
+  programs.noctalia.enable = true;
+  hardware.i2c.enable = true;
 
   # Keep the session bus unchanged during the security upgrade; migrate separately.
   services.dbus.implementation = "dbus";

@@ -14,6 +14,23 @@ let
     types
     ;
 
+  luaInline = lib.generators.mkLuaInline;
+  toLua = lib.generators.toLua { };
+  bind = key: dispatcher: {
+    _args = [
+      key
+      (luaInline dispatcher)
+    ];
+  };
+  bindWith = key: dispatcher: options: {
+    _args = [
+      key
+      (luaInline dispatcher)
+      options
+    ];
+  };
+  exec = command: "hl.dsp.exec_cmd(${toLua command})";
+
   hyprHex =
     color:
     if lib.hasPrefix "#" color then
@@ -46,6 +63,8 @@ let
   '';
 in
 {
+  imports = [ ./noctalia.nix ];
+
   options.desktop.hyprland = {
     enable = lib.mkEnableOption "Hyprland window manager";
 
@@ -208,107 +227,91 @@ in
         package = null;
         portalPackage = null;
 
+        configType = "lua";
+
         settings = {
-          monitor = [ ",preferred,auto,auto" ];
+          monitor = lib.mkDefault [
+            {
+              output = "";
+              mode = "preferred";
+              position = "auto";
+              scale = "auto";
+            }
+          ];
 
-          "$terminal" = cfg.terminal;
-          "$fileManager" = cfg.fileManager;
-          "$menu" = cfg.menu;
+          env = map (entry: { _args = lib.splitString "," entry; }) (
+            [
+              "XCURSOR_THEME,Bibata-Modern-Ice"
+              "XCURSOR_SIZE,24"
+              "HYPRCURSOR_THEME,Bibata-Modern-Ice"
+              "HYPRCURSOR_SIZE,24"
+            ]
+            ++ cfg.extraEnv
+          );
 
-          env = [
-            "XCURSOR_THEME,Bibata-Modern-Ice"
-            "XCURSOR_SIZE,24"
-            "HYPRCURSOR_THEME,Bibata-Modern-Ice"
-            "HYPRCURSOR_SIZE,24"
-          ]
-          ++ cfg.extraEnv;
-
-          general = {
-            gaps_in = 2;
-            gaps_out = 10;
-            border_size = 2;
-            "col.active_border" = hyprHex colors.accent;
-            "col.inactive_border" = hyprHex colors.muted;
-            resize_on_border = false;
-            allow_tearing = false;
-            layout = "dwindle";
-          };
-
-          decoration = {
-            rounding = 5;
-            rounding_power = 2;
-            active_opacity = 1.0;
-            inactive_opacity = 1.0;
-
-            shadow = {
-              enabled = true;
-              range = 4;
-              render_power = 3;
-              color = hyprHex colors.surfaceAlt;
+          config = {
+            general = {
+              gaps_in = 2;
+              gaps_out = 10;
+              border_size = 2;
+              col = {
+                active_border = hyprHex colors.accent;
+                inactive_border = hyprHex colors.muted;
+              };
+              resize_on_border = false;
+              allow_tearing = false;
+              layout = "dwindle";
             };
 
-            blur = {
-              enabled = true;
-              size = 3;
-              passes = 1;
-              vibrancy = 0.17;
+            decoration = {
+              rounding = 5;
+              rounding_power = 2;
+              active_opacity = 1.0;
+              inactive_opacity = 1.0;
+
+              shadow = {
+                enabled = true;
+                range = 4;
+                render_power = 3;
+                color = hyprHex colors.surfaceAlt;
+              };
+
+              blur = {
+                enabled = true;
+                size = 3;
+                passes = 1;
+                vibrancy = 0.17;
+              };
             };
-          };
 
-          animations = {
-            enabled = true;
-            bezier = [
-              "easeOutQuint,0.23,1,0.32,1"
-              "easeInOutCubic,0.65,0.05,0.36,1"
-              "linear,0,0,1,1"
-              "almostLinear,0.5,0.5,0.75,1.0"
-              "quick,0.15,0,0.1,1"
-            ];
-            animation = [
-              "global, 1, 10, default"
-              "border, 1, 5.39, easeOutQuint"
-              "windows, 1, 4.79, easeOutQuint"
-              "windowsIn, 1, 4.1, easeOutQuint, popin 87%"
-              "windowsOut, 1, 1.49, linear, popin 87%"
-              "fadeIn, 1, 1.73, almostLinear"
-              "fadeOut, 1, 1.46, almostLinear"
-              "fade, 1, 3.03, quick"
-              "layers, 1, 3.81, easeOutQuint"
-              "layersIn, 1, 4, easeOutQuint, fade"
-              "layersOut, 1, 1.5, linear, fade"
-              "fadeLayersIn, 1, 1.79, almostLinear"
-              "fadeLayersOut, 1, 1.39, almostLinear"
-              "workspaces, 1, 1.94, almostLinear, fade"
-              "workspacesIn, 1, 1.21, almostLinear, fade"
-              "workspacesOut, 1, 1.94, almostLinear, fade"
-            ];
-          };
+            animations.enabled = true;
 
-          dwindle = {
-            preserve_split = true;
-          };
+            dwindle = {
+              preserve_split = true;
+            };
 
-          master = {
-            new_status = "master";
-          };
+            master = {
+              new_status = "master";
+            };
 
-          misc = {
-            force_default_wallpaper = 1;
-            disable_hyprland_logo = true;
-          };
+            misc = {
+              force_default_wallpaper = 1;
+              disable_hyprland_logo = true;
+            };
 
-          input = {
-            kb_layout = "us";
-            kb_variant = "";
-            kb_model = "";
-            kb_options = "";
-            kb_rules = "";
+            input = {
+              kb_layout = "us";
+              kb_variant = "";
+              kb_model = "";
+              kb_options = "";
+              kb_rules = "";
 
-            follow_mouse = 1;
-            sensitivity = 0;
+              follow_mouse = 1;
+              sensitivity = 0;
 
-            touchpad = {
-              natural_scroll = true;
+              touchpad = {
+                natural_scroll = true;
+              };
             };
           };
 
@@ -317,79 +320,139 @@ in
             sensitivity = -0.5;
           };
 
-          "$mainMod" = "SUPER";
-
-          bind = [
-            "SUPER, Q, exec, $terminal"
-            "SUPER, C, killactive"
-            "SUPER, M, exit"
-            "SUPER, E, exec, $fileManager"
-            "SUPER, V, togglefloating"
-            "SUPER, R, exec, $menu"
-            "SUPER, P, pseudo, # dwindle"
-            "SUPER, J, layoutmsg, togglesplit"
-            "SUPER, left, movefocus, l"
-            "SUPER, right, movefocus, r"
-            "SUPER, up, movefocus, u"
-            "SUPER, down, movefocus, d"
-            "SUPER, 1, workspace, 1"
-            "SUPER, 2, workspace, 2"
-            "SUPER, 3, workspace, 3"
-            "SUPER, 4, workspace, 4"
-            "SUPER, 5, workspace, 5"
-            "SUPER, 6, workspace, 6"
-            "SUPER, 7, workspace, 7"
-            "SUPER, 8, workspace, 8"
-            "SUPER, 9, workspace, 9"
-            "SUPER, 0, workspace, 10"
-            "SUPER+SHIFT, 1, movetoworkspace, 1"
-            "SUPER+SHIFT, 2, movetoworkspace, 2"
-            "SUPER+SHIFT, 3, movetoworkspace, 3"
-            "SUPER+SHIFT, 4, movetoworkspace, 4"
-            "SUPER+SHIFT, 5, movetoworkspace, 5"
-            "SUPER+SHIFT, 6, movetoworkspace, 6"
-            "SUPER+SHIFT, 7, movetoworkspace, 7"
-            "SUPER+SHIFT, 8, movetoworkspace, 8"
-            "SUPER+SHIFT, 9, movetoworkspace, 9"
-            "SUPER+SHIFT, 0, movetoworkspace, 10"
-            "SUPER, S, togglespecialworkspace, magic"
-            "SUPER+SHIFT, S, movetoworkspace, special:magic"
-            "SUPER, mouse_down, workspace, e+1"
-            "SUPER, mouse_up, workspace, e-1"
+          window_rule = [
+            {
+              match.class = ".*";
+              suppress_event = "maximize";
+            }
+            {
+              match = {
+                class = "^$";
+                title = "^$";
+                xwayland = true;
+                float = false;
+                fullscreen = false;
+                pin = false;
+              };
+              no_initial_focus = true;
+            }
           ];
 
-          bindm = [
-            "$mainMod, mouse:272, movewindow"
-            "$mainMod, mouse:273, resizewindow"
+          on = [
+            {
+              _args = [
+                "hyprland.start"
+                (luaInline (
+                  "function()
+"
+                  + lib.concatMapStrings (command: "  hl.exec_cmd(${toLua command})
+") (
+                    lib.optionals (!cfg.noctalia.enable) (
+                      [ "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator" ]
+                      ++ lib.optional (cfg.wallpaper != null) "${wallpaperStartup}"
+                    )
+                    ++ cfg.extraExecOnce
+                  )
+                  + "end"
+                ))
+              ];
+            }
           ];
 
-          bindel = [
-            ",XF86AudioRaiseVolume, exec, wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
-            ",XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-            ",XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-            ",XF86AudioMicMute, exec, wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-            ",XF86MonBrightnessUp, exec, brightnessctl -e4 -n2 set 5%+"
-            ",XF86MonBrightnessDown, exec, brightnessctl -e4 -n2 set 5%-"
+          bind = lib.mkDefault [
+            (bind "SUPER + Q" (exec cfg.terminal))
+            (bind "SUPER + C" "hl.dsp.window.close()")
+            (bind "SUPER + M" "hl.dsp.exit()")
+            (bind "SUPER + E" (exec cfg.fileManager))
+            (bind "SUPER + V" ''hl.dsp.window.float({ action = "toggle" })'')
+            (bind "SUPER + R" (exec cfg.menu))
+            (bind "SUPER + P" "hl.dsp.window.pseudo()")
+            (bind "SUPER + J" ''hl.dsp.layout("togglesplit")'')
+            (bind "SUPER + left" ''hl.dsp.focus({ direction = "l" })'')
+            (bind "SUPER + right" ''hl.dsp.focus({ direction = "r" })'')
+            (bind "SUPER + up" ''hl.dsp.focus({ direction = "u" })'')
+            (bind "SUPER + down" ''hl.dsp.focus({ direction = "d" })'')
+            (bind "SUPER + 1" ''hl.dsp.focus({ workspace = "1" })'')
+            (bind "SUPER + 2" ''hl.dsp.focus({ workspace = "2" })'')
+            (bind "SUPER + 3" ''hl.dsp.focus({ workspace = "3" })'')
+            (bind "SUPER + 4" ''hl.dsp.focus({ workspace = "4" })'')
+            (bind "SUPER + 5" ''hl.dsp.focus({ workspace = "5" })'')
+            (bind "SUPER + 6" ''hl.dsp.focus({ workspace = "6" })'')
+            (bind "SUPER + 7" ''hl.dsp.focus({ workspace = "7" })'')
+            (bind "SUPER + 8" ''hl.dsp.focus({ workspace = "8" })'')
+            (bind "SUPER + 9" ''hl.dsp.focus({ workspace = "9" })'')
+            (bind "SUPER + 0" ''hl.dsp.focus({ workspace = "10" })'')
+            (bind "SUPER + SHIFT + 1" ''hl.dsp.window.move({ workspace = "1", follow = true })'')
+            (bind "SUPER + SHIFT + 2" ''hl.dsp.window.move({ workspace = "2", follow = true })'')
+            (bind "SUPER + SHIFT + 3" ''hl.dsp.window.move({ workspace = "3", follow = true })'')
+            (bind "SUPER + SHIFT + 4" ''hl.dsp.window.move({ workspace = "4", follow = true })'')
+            (bind "SUPER + SHIFT + 5" ''hl.dsp.window.move({ workspace = "5", follow = true })'')
+            (bind "SUPER + SHIFT + 6" ''hl.dsp.window.move({ workspace = "6", follow = true })'')
+            (bind "SUPER + SHIFT + 7" ''hl.dsp.window.move({ workspace = "7", follow = true })'')
+            (bind "SUPER + SHIFT + 8" ''hl.dsp.window.move({ workspace = "8", follow = true })'')
+            (bind "SUPER + SHIFT + 9" ''hl.dsp.window.move({ workspace = "9", follow = true })'')
+            (bind "SUPER + SHIFT + 0" ''hl.dsp.window.move({ workspace = "10", follow = true })'')
+            (bind "SUPER + S" ''hl.dsp.workspace.toggle_special("magic")'')
+            (bind "SUPER + SHIFT + S" ''hl.dsp.window.move({ workspace = "special:magic", follow = true })'')
+            (bind "SUPER + mouse_down" ''hl.dsp.focus({ workspace = "e+1" })'')
+            (bind "SUPER + mouse_up" ''hl.dsp.focus({ workspace = "e-1" })'')
+            (bindWith "SUPER + mouse:272" "hl.dsp.window.drag()" { mouse = true; })
+            (bindWith "SUPER + mouse:273" "hl.dsp.window.resize()" { mouse = true; })
+            (bindWith "XF86AudioRaiseVolume" (exec "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+") {
+              locked = true;
+              repeating = true;
+            })
+            (bindWith "XF86AudioLowerVolume" (exec "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-") {
+              locked = true;
+              repeating = true;
+            })
+            (bindWith "XF86AudioMute" (exec "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle") {
+              locked = true;
+              repeating = true;
+            })
+            (bindWith "XF86AudioMicMute" (exec "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle") {
+              locked = true;
+              repeating = true;
+            })
+            (bindWith "XF86MonBrightnessUp" (exec "brightnessctl -e4 -n2 set 5%+") {
+              locked = true;
+              repeating = true;
+            })
+            (bindWith "XF86MonBrightnessDown" (exec "brightnessctl -e4 -n2 set 5%-") {
+              locked = true;
+              repeating = true;
+            })
+            (bindWith "XF86AudioNext" (exec "playerctl next") { locked = true; })
+            (bindWith "XF86AudioPause" (exec "playerctl play-pause") { locked = true; })
+            (bindWith "XF86AudioPlay" (exec "playerctl play-pause") { locked = true; })
+            (bindWith "XF86AudioPrev" (exec "playerctl previous") { locked = true; })
           ];
-
-          bindl = [
-            ",XF86AudioNext, exec, playerctl next"
-            ",XF86AudioPause, exec, playerctl play-pause"
-            ",XF86AudioPlay, exec, playerctl play-pause"
-            ",XF86AudioPrev, exec, playerctl previous"
-          ];
-
-          windowrule = [
-            "match:class .*, suppress_event maximize"
-            "match:class ^$, match:title ^$, match:xwayland true, match:float true, match:fullscreen false, match:pin false, no_initial_focus true"
-          ];
-
-          exec-once = [
-            "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator"
-          ]
-          ++ lib.optional (cfg.wallpaper != null) "${wallpaperStartup}"
-          ++ cfg.extraExecOnce;
         };
+
+        extraConfig = ''
+          hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
+          hl.curve("easeInOutCubic", { type = "bezier", points = { { 0.65, 0.05 }, { 0.36, 1 } } })
+          hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
+          hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1.0 } } })
+          hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
+
+          hl.animation({ leaf = "global", enabled = true, speed = 10, bezier = "default" })
+          hl.animation({ leaf = "border", enabled = true, speed = 5.39, bezier = "easeOutQuint" })
+          hl.animation({ leaf = "windows", enabled = true, speed = 4.79, bezier = "easeOutQuint" })
+          hl.animation({ leaf = "windowsIn", enabled = true, speed = 4.1, bezier = "easeOutQuint", style = "popin 87%" })
+          hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.49, bezier = "linear", style = "popin 87%" })
+          hl.animation({ leaf = "fadeIn", enabled = true, speed = 1.73, bezier = "almostLinear" })
+          hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.46, bezier = "almostLinear" })
+          hl.animation({ leaf = "fade", enabled = true, speed = 3.03, bezier = "quick" })
+          hl.animation({ leaf = "layers", enabled = true, speed = 3.81, bezier = "easeOutQuint" })
+          hl.animation({ leaf = "layersIn", enabled = true, speed = 4, bezier = "easeOutQuint", style = "fade" })
+          hl.animation({ leaf = "layersOut", enabled = true, speed = 1.5, bezier = "linear", style = "fade" })
+          hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 1.79, bezier = "almostLinear" })
+          hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "almostLinear" })
+          hl.animation({ leaf = "workspaces", enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
+          hl.animation({ leaf = "workspacesIn", enabled = true, speed = 1.21, bezier = "almostLinear", style = "fade" })
+          hl.animation({ leaf = "workspacesOut", enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
+        '';
       };
     })
   ];

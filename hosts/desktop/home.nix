@@ -39,22 +39,73 @@ in
   # Plasma remains available in SDDM while the new session is tested.
   desktop.hyprland = {
     enable = true;
+    noctalia = {
+      enable = true;
+      ddcutil = true;
+    };
     wallpaper = "${import ../../wallpapers/ice-kingdom.nix { inherit pkgs; }}";
   };
   # Identify displays by model so connector enumeration does not swap the layout.
   wayland.windowManager.hyprland.settings = {
-    monitor = lib.mkForce [
-      "desc:LG Electronics 27GL850,preferred,0x0,1"
-      "desc:Microstep MPG271QX OLED,preferred,2560x0,1"
-      ",preferred,auto,auto"
+    monitor = [
+      {
+        output = "desc:LG Electronics 27GL850";
+        mode = "preferred";
+        position = "0x0";
+        scale = 1;
+      }
+      {
+        output = "desc:Microstep MPG271QX OLED";
+        mode = "preferred";
+        position = "2560x0";
+        scale = 1;
+      }
+      {
+        output = "";
+        mode = "preferred";
+        position = "auto";
+        scale = "auto";
+      }
     ];
-    workspace = lib.genList (
-      n:
-      "${toString (n + 1)},monitor:desc:LG Electronics 27GL850${
-        lib.optionalString (n == 0) ",default:true"
-      }"
-    ) 10;
-    exec-once = [ "hyprctl dispatch focusmonitor 'desc:LG Electronics 27GL850'" ];
+    workspace_rule = lib.genList (n: {
+      workspace = toString (n + 1);
+      monitor = "desc:LG Electronics 27GL850";
+      default = n == 0;
+    }) 10;
+    bind =
+      map
+        (binding: {
+          _args = [
+            binding.key
+            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${lib.generators.toLua { } binding.command})")
+          ];
+        })
+        [
+          {
+            key = "CTRL + ALT + T";
+            command = "kitty";
+          }
+          {
+            key = "SUPER + B";
+            command = "firefox";
+          }
+          {
+            key = "SUPER + SHIFT + D";
+            command = "voxtype record toggle";
+          }
+        ];
+    on = [
+      {
+        _args = [
+          "hyprland.start"
+          (lib.generators.mkLuaInline ''
+            function()
+              hl.dispatch(hl.dsp.focus({ monitor = "desc:LG Electronics 27GL850" }))
+            end
+          '')
+        ];
+      }
+    ];
   };
   theme = {
     name = "ice-kingdom";
@@ -70,23 +121,11 @@ in
     };
   };
   programs.hyprlock.enable = true;
-  # Do not start the Hyprland bar in the Plasma fallback session.
-  systemd.user.services.waybar = {
-    Unit.PartOf = lib.mkForce [ "hyprland-session.target" ];
-    Install.WantedBy = lib.mkForce [ "hyprland-session.target" ];
-  };
-  wayland.windowManager.hyprland.settings.general = {
+  wayland.windowManager.hyprland.settings.config.general = {
     border_size = lib.mkForce 4;
-    "col.active_border" = lib.mkForce "rgb(ffc857)";
-    "col.inactive_border" = lib.mkForce "rgb(71869f)";
+    col.active_border = lib.mkForce "rgb(ffc857)";
+    col.inactive_border = lib.mkForce "rgb(71869f)";
   };
-  wayland.windowManager.hyprland.settings.bind = [
-    "CTRL ALT, T, exec, kitty"
-    "SUPER, B, exec, firefox"
-    "SUPER SHIFT, D, exec, voxtype record toggle"
-    "SUPER, L, exec, hyprlock"
-    "SUPER ALT, S, exec, systemctl sleep"
-  ];
 
   programs.plasma = {
     enable = true;

@@ -94,8 +94,15 @@ in
         }
       ];
 
-      wayland.windowManager.hyprland.settings.windowrule = [
-        "match:class ^org[.]nixos[.]WaybarNightLight$, float on, move (monitor_w-window_w-16) 48"
+      wayland.windowManager.hyprland.settings.window_rule = [
+        {
+          match.class = "^org[.]nixos[.]WaybarNightLight$";
+          float = true;
+          move = [
+            "monitor_w-window_w-16"
+            48
+          ];
+        }
       ];
 
       systemd.user.services.hyprsunset = {
