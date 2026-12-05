@@ -7,6 +7,7 @@
 let
   cfg = config.desktop.hyprland;
   colors = config.theme.colors;
+  cursor = config.home.pointerCursor;
   fonts = config.theme.fonts;
   inherit (builtins) toString;
   inherit (lib)
@@ -240,12 +241,20 @@ in
           ];
 
           env = map (entry: { _args = lib.splitString "," entry; }) (
-            [
-              "XCURSOR_THEME,Bibata-Modern-Ice"
-              "XCURSOR_SIZE,24"
-              "HYPRCURSOR_THEME,Bibata-Modern-Ice"
-              "HYPRCURSOR_SIZE,24"
-            ]
+            (
+              if cursor.enable then
+                [
+                  "XCURSOR_THEME,${cursor.name}"
+                  "XCURSOR_SIZE,${toString cursor.size}"
+                ]
+              else
+                [
+                  "XCURSOR_THEME,Bibata-Modern-Ice"
+                  "XCURSOR_SIZE,24"
+                  "HYPRCURSOR_THEME,Bibata-Modern-Ice"
+                  "HYPRCURSOR_SIZE,24"
+                ]
+            )
             ++ cfg.extraEnv
           );
 

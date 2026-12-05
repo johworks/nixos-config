@@ -34,6 +34,15 @@ in
     settings.window_padding_width = 8;
   };
 
+  gtk.enable = true;
+  home.pointerCursor = {
+    enable = true;
+    package = pkgs.adwaita-icon-theme;
+    name = "Adwaita";
+    size = 24;
+    gtk.enable = true;
+  };
+
   desktop.hyprland = {
     enable = true;
     noctalia = {
@@ -44,6 +53,7 @@ in
   };
   # Identify displays by model so connector enumeration does not swap the layout.
   wayland.windowManager.hyprland.settings = {
+    config.cursor.enable_hyprcursor = false;
     monitor = [
       {
         output = "desc:LG Electronics 27GL850";
