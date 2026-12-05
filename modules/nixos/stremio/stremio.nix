@@ -1,21 +1,16 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  pkgsUnstable,
+  ...
+}:
 
 let
   myDomain = "stream.goobhub.org";
   myZoneName = "goobhub.org";
   stremioPort = 11470;
   configDir = "/var/lib/stremio";
-  caBundle = config.security.pki.caBundle;
-  # Verify every TLS connection, including redirects and nested HLS resources.
-  # GnuTLS does not select this bundle from SSL_CERT_FILE.
-  ffmpeg = pkgs.ffmpeg_8-full.overrideAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace libavformat/tls.h \
-        --replace-fail '#define TLS_VERIFY_DEFAULT 0' '#define TLS_VERIFY_DEFAULT 1' \
-        --replace-fail 'offsetof(pstruct, options_field . ca_file),   AV_OPT_TYPE_STRING, .flags = TLS_OPTFL' \
-          'offsetof(pstruct, options_field . ca_file),   AV_OPT_TYPE_STRING, { .str = "${caBundle}" }, .flags = TLS_OPTFL'
-    '';
-  });
+  ffmpeg = pkgsUnstable.ffmpeg_9-full;
   server = pkgs.runCommand "stremio-server-4.22.4" { } ''
     mkdir -p "$out"
     cp ${
@@ -50,7 +45,6 @@ in
       NO_HTTPS_SERVER = "1";
       FFMPEG_BIN = "${ffmpeg.bin}/bin/ffmpeg";
       FFPROBE_BIN = "${ffmpeg.bin}/bin/ffprobe";
-      SSL_CERT_FILE = toString caBundle;
     };
     # The old container persisted its internal path in the host-mounted settings.
     preStart = ''

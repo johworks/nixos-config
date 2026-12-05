@@ -9,17 +9,6 @@
 
 let
   opencode = inputs.nixpkgsOpencode.legacyPackages.${pkgs.stdenv.hostPlatform.system}.opencode;
-  secureOpencode = pkgs.symlinkJoin {
-    name = "opencode-${opencode.version}";
-    paths = [ opencode ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    # OpenCode's embedded Bun otherwise retains its independent CA bundle.
-    postBuild = ''
-      wrapProgram "$out/bin/opencode" \
-        --set SSL_CERT_FILE ${osConfig.security.pki.caBundle} \
-        --set SSL_CERT_DIR ${builtins.dirOf osConfig.security.pki.caBundle}
-    '';
-  };
 in
 {
   imports = [
@@ -174,7 +163,7 @@ in
   xdg.dataFile."kwin/scripts/move-follow".source = ./kwin-move-follow;
 
   home.packages = [
-    secureOpencode
+    opencode
     (pkgs.callPackage ./t3-code.nix { })
     (pkgs.callPackage ./learnharness.nix { })
     pkgs.kdePackages.elisa

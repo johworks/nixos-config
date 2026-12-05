@@ -163,11 +163,6 @@
 
       checks.${system} = {
         certificate-filter =
-          let
-            desktop = builtins.head self.nixosConfigurations.desktop.config.system.replaceDependencies.replacements;
-            nuc = builtins.head self.nixosConfigurations.nuc-without-household.config.system.replaceDependencies.replacements;
-            test = ./modules/nixos/common/test_cacert.py;
-          in
           pkgsStable.runCommand "certificate-filter-tests"
             {
               nativeBuildInputs = [
@@ -176,8 +171,9 @@
               ];
             }
             ''
-              python3 ${test} ${builtins.head desktop.newDependency.nativeBuildInputs}/bin/buildcatrust ${desktop.newDependency.src} ${desktop.newDependency}/etc/ssl/certs/ca-bundle.crt
-              python3 ${test} ${builtins.head nuc.newDependency.nativeBuildInputs}/bin/buildcatrust ${nuc.newDependency.src} ${nuc.newDependency}/etc/ssl/certs/ca-bundle.crt
+              python3 ${./modules/nixos/common/test_cacert.py} \
+                ${self.nixosConfigurations.desktop.config.security.pki.caBundle} \
+                ${self.nixosConfigurations.nuc-without-household.config.security.pki.caBundle}
               touch "$out"
             '';
 
@@ -213,7 +209,6 @@
           cp ${./modules/nixos/signal-updates/client.py} client.py
           cp ${./modules/nixos/signal-updates/test_client.py} test_client.py
           ${pkgsStable.python3}/bin/python3 test_client.py
-          export JAVAX_NET_SSL_TRUSTSTORE=${self.nixosConfigurations.nuc-without-household.config.system.build.signalUpdatesTrustStore}/cacerts
           # Test signal-cli's actual JVM, which can differ from the default JRE.
           signalJavaHome=$(${pkgsStable.gnused}/bin/sed -n "s/^export JAVA_HOME='\([^']*\)'$/\1/p" "$SIGNAL_CLI")
           test -x "$signalJavaHome/bin/java"
