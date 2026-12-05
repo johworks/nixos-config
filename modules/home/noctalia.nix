@@ -17,6 +17,7 @@ let
   '';
 
   cfg = config.desktop.hyprland;
+  inherit (config.theme) colors name;
   toml = pkgs.formats.toml { };
 in
 {
@@ -39,8 +40,34 @@ in
 
     xdg.dataFile."noctalia/plugins/headroom".source = "${plugins}/headroom";
     xdg.dataFile."noctalia/plugins/screen-control".source = "${plugins}/screen-control";
+    xdg.configFile."noctalia/palettes/${name}.json".text = builtins.toJSON {
+      version = 2;
+      dark = {
+        primary = colors.accent;
+        on_primary = colors.background;
+        secondary = colors.accentAlt;
+        on_secondary = colors.background;
+        tertiary = colors.muted;
+        on_tertiary = colors.background;
+        error = colors.alert;
+        on_error = colors.background;
+        surface = colors.background;
+        on_surface = colors.foreground;
+        surface_container = colors.surface;
+        on_surface_variant = colors.muted;
+        outline_variant = colors.surfaceAlt;
+        shadow = colors.background;
+        hover = colors.surfaceAlt;
+        on_hover = colors.foreground;
+      };
+    };
     xdg.configFile."noctalia/config.toml".source = toml.generate "noctalia-config.toml" (
       {
+        theme = {
+          mode = "dark";
+          source = "custom";
+          custom_palette = name;
+        };
         shell = {
           polkit_agent = true;
           setup_wizard_enabled = false;
