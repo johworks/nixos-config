@@ -59,21 +59,19 @@
 
   networking.networkmanager.enable = true;
 
-  services.xserver.enable = true;
-
-  services.displayManager.sddm.enable = true;
-  services.desktopManager.plasma6.enable = true;
+  services.displayManager = {
+    sddm = {
+      enable = true;
+      wayland.enable = true;
+    };
+    defaultSession = "hyprland";
+  };
   programs.hyprlock.enable = true;
   programs.noctalia.enable = true;
   hardware.i2c.enable = true;
 
   # Keep the session bus unchanged during the security upgrade; migrate separately.
   services.dbus.implementation = "dbus";
-
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
-  };
 
   services.printing.enable = true;
 

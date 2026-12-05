@@ -23,12 +23,6 @@
       inputs.nixpkgs.follows = "nixpkgsUnstable";
     };
 
-    plasma-manager = {
-      url = "github:nix-community/plasma-manager";
-      inputs.nixpkgs.follows = "nixpkgsUnstable";
-      inputs.home-manager.follows = "home-manager";
-    };
-
     # The pinned nixpkgs Voxtype package does not yet include its GTK overlay.
     voxtype.url = "github:peteonrails/voxtype/v1.1.1";
 

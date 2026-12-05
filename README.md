@@ -4,7 +4,7 @@ NixOS and Home Manager configurations for a desktop and laptop, with QEMU guests
 
 | Flake output | Configuration |
 | --- | --- |
-| `desktop` | KDE Plasma and Hyprland workstation |
+| `desktop` | Hyprland workstation |
 | `laptop` | Hyprland laptop |
 | `vm` | General NixOS test guest |
 | `hyprland-lab` | Guest for testing Hyprland sessions and appearance |

@@ -271,6 +271,8 @@ def main():
         sub.add_parser(command)
     start = sub.add_parser("start")
     start.add_argument("--window", action="store_true")
+    start.add_argument("--microphone", action="store_true",
+                       help="Connect the host's default microphone via PipeWire")
     start.add_argument("--port", type=int, default=2222)
     start.add_argument("--rendernode", default="/dev/dri/renderD128")
     execute = sub.add_parser("exec")

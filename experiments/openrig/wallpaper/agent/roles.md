@@ -6,11 +6,10 @@ Your seat's member name selects the role below. All three seats receive this
 same document because they share a worktree and its managed `AGENTS.md`.
 
 Work in the dedicated `feat/weather-wallpaper` worktree. Follow its repository
-instructions. Existing wallpaper code is under `wallpapers/cellular/`; desktop
-installation is in `hosts/desktop/cellular-wallpaper.nix`. Do not switch branches,
-edit the main checkout, merge into main, publish, rebuild-switch, or change the
-live desktop without an explicit instruction for that action. Keep changes
-small. Never launch more agents or install another harness.
+instructions. The standalone wallpaper code is under `wallpapers/cellular/`.
+Do not switch branches, edit the main checkout, merge into main, publish,
+rebuild-switch, or change the live desktop without an explicit instruction for
+that action. Keep changes small. Never launch more agents or install another harness.
 
 On first startup, if your owned queue is empty, report your role and readiness,
 then wait. The user has not yet assigned wallpaper implementation. Setup and a
