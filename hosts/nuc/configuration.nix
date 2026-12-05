@@ -22,7 +22,6 @@
     ../../modules/nixos/ddns/ddns.nix
     ../../modules/nixos/ax1450
     ../../modules/nixos/esphome.nix
-    ../../modules/nixos/stremio/stremio.nix
     ../../modules/nixos/matrix/matrix.nix
     ../../modules/nixos/matrix-rtc/matrix-rtc.nix
     ../../modules/nixos/qos.nix
