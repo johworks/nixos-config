@@ -54,37 +54,9 @@ applications outside this configuration require their own updates. Restart
 applications after activation so running processes use the new libraries and
 trust stores. The previous generation remains available for rollback.
 
-## Stage and reboot
-
-Upgrade the NUC first to checkpoint and migrate the shared Beads database
-before the desktop starts using its new Beads client. From the reviewed
-checkout, without updating the lock again:
-
-```sh
-cd ~/nixos-config
-nix --store daemon flake check --no-write-lock-file
-nix --store daemon build --no-write-lock-file \
-  .#nixosConfigurations.desktop.config.system.build.toplevel -o result-desktop-security
-sudo nixos-rebuild boot --no-write-lock-file --flake .#desktop
-```
-
-After the boot command succeeds, save your work and reboot with `sudo reboot`.
-If an earlier `switch` attempt failed its D-Bus inhibitor, the running system
-remains on the old generation even though the system profile may point at the
-candidate. The boot command installs the candidate for the next startup.
-
-After logging in, check normal browsing and Ethernet, then run the
-[credential-free certificate checks](security-audit-2026-10-22.md#remediation-and-verification-sequence).
-All compromised-chain URLs must fail certificate verification while ordinary
-HTTPS succeeds. A timeout is inconclusive. Check `uname -r`, Ethernet, Secure
-Boot and `systemctl --failed`; the prepared kernel is 6.18.57.
-
-The [NUC upgrade](security-upgrade-nuc-2026-10.md) has separate database backups,
-container changes and router verification steps.
-
 ## Post-reboot verification, 23 October
 
-The active system is `zbw2cc9ycj2hjhbix4ncad2a7vki9znw`, running kernel
+The activated system was `zbw2cc9ycj2hjhbix4ncad2a7vki9znw`, running kernel
 6.18.57. Secure Boot is enabled, Ethernet uses r8125 9.016.01-NAPI, D-Bus and
 Home Manager are healthy, and there are no failed system units. John confirmed
 normal browsing. The installed Beads 1.3.1 client reads the migrated shared

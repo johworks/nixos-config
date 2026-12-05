@@ -1,9 +1,3 @@
-# This script:
-# queries Cloudflare API
-# Compares the A record IP to current_ip
-# Updates the record if needed
-
-# Imports
 import os                           # load env variables
 import json                         # load records file
 from cloudflare import Cloudflare   # access Cloudflare API
@@ -11,7 +5,6 @@ import requests                     # make request to check current IP
 
 
 def get_current_ip():
-    # Use a free service that tells you your IP
     current_ip = requests.get("https://api.ipify.org").text
     print(f"Current IP: {current_ip}")
     return current_ip
@@ -49,7 +42,6 @@ def get_zone_id(client, zone_name):
 
 def main():
 
-    # Load token info from env vars
     api_token = os.environ.get("CF_API_TOKEN")
     records = load_records()
 
@@ -57,22 +49,16 @@ def main():
         print("Missing CF_API_TOKEN env var")
         exit(2)
 
-    # Cloudflare information
     client = Cloudflare(api_token=api_token)
 
-    # Get non-static IP
     current_ip = get_current_ip()
     if not current_ip:
         print("Error getting current IP")
 
-    # Put this inside a while loop with configurable wait time
-    # while (True):
-    # Update all domains
     zone_cache = {}
     for record in records:
         update_a_record(client, record, current_ip, zone_cache)
 
-    # sleep(some_time)
 
 
 def update_a_record(client, record, current_ip, zone_cache):
@@ -92,10 +78,8 @@ def update_a_record(client, record, current_ip, zone_cache):
             return
         zone_cache[zone_name] = zone_id
 
-    # Get DNS info
     records = client.dns.records.list(zone_id=zone_id, name=record_name, type="A")
 
-    # Look for current A record info
     matches = [item for item in records.result if item.type == "A" and item.name == record_name]
     if not matches:
         if ensure_dns_only:

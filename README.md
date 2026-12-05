@@ -1,22 +1,5 @@
-# NixOS Config
+# NixOS and Home Manager
 
-## Overview
-- Flake-based NixOS + Home Manager (as a NixOS module).
-- Hosts target a laptop, a NUC server, and a VM for desktop testing.
-- Secrets managed with sops-nix (NUC only today).
+The production NUC is composed in the private household flake. This public repository provides the shared base and workstation configurations. [Production boundary](docs/private-household.md)
 
-## Hosts
-- `laptop`: Hyprland desktop + SDDM (Wayland), personal workstation.
-- `nuc`: XFCE + LightDM, server-focused services and modules.
-- `vm`: Hyprland desktop + SDDM, mirrors the laptop Home Manager profile for testing.
-
-## Shared Config
-- `modules/nixos/`: reusable NixOS modules (services, apps, infra).
-- `modules/home/`: Home Manager modules and profiles.
-- `hosts/<name>/`: host-specific `configuration.nix`, `hardware-configuration.nix`, `home.nix`.
-- `wallpapers/`: shared assets used by desktop profiles.
-
-## VM Install
-- Boot the NixOS installer and connect to Wi-Fi.
-- Clone this repo.
-- Run `sudo ./scripts/install-vm.sh --disk /dev/vda` and let it reboot.
+[Agent preferences](AGENTS.md) · [Update policy](docs/automated-updates.md) · [VM lab](docs/nixos-lab.md)

@@ -64,7 +64,6 @@
     };
   };
 
-  # Binding to the LAN address also prevents access through the WAN listener.
   networking.firewall.interfaces.vlan20.allowedTCPPorts = [ 3000 ];
 
   # Wait for the VLAN address before Grafana tries to bind its LAN listener.

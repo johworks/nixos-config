@@ -166,7 +166,6 @@ EOF
 in
 {
   #####################################################################
-  # Ensure the directory exists on boot
   #####################################################################
   systemd.tmpfiles.rules = [
     "d ${blogOut} 0755 root root - -"
@@ -174,7 +173,6 @@ in
   ];
 
   #####################################################################
-  # Nginx static blog
   #####################################################################
   services.nginx.virtualHosts."blog.goobhub.org" = {
     forceSSL = true;
@@ -194,7 +192,6 @@ in
   ];
 
   #####################################################################
-  # Markdown -> HTML build
   #####################################################################
   systemd.services.blog-static-build = {
     description = "Build static blog from Markdown";

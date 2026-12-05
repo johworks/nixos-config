@@ -100,98 +100,13 @@ as H.264/AAC; hardware acceleration and actual user integrations remain for
 post-activation verification. The cache-path migration also passed repeated-run,
 custom-path and missing-settings checks.
 
-## Before activation, on the NUC
+## Rollback artifacts
 
-Build/check as John first. Do not update the lock file again between verifying
-the build and activating it.
-
-```sh
-cd ~/nixos-config
-nix --store daemon flake check --no-write-lock-file
-nix --store daemon build --no-write-lock-file \
-  .#nixosConfigurations.nuc.config.system.build.toplevel -o result-nuc-security
-```
-
-The existing Vaultwarden local backup succeeded at 21:40 on October 22; the
-encrypted S3 job succeeded at 00:19. Refresh it immediately before upgrading.
-Make a new PostgreSQL dump with the running server's tools before Synapse can
-apply migrations. The new SQL backup timer is not available before activation.
-The following paths deliberately keep the dump private to postgres:
-
-```sh
-sudo systemctl start vw-backup-to-s3.service beads-dolt-backup.service
-sudo install -d -m 0700 -o postgres -g postgres /var/backup/security-upgrade-2026-10
-sudo -u postgres /run/current-system/sw/bin/pg_dump \
-  --format=custom --file=/var/backup/security-upgrade-2026-10/matrix-synapse.dump \
-  matrix-synapse
-sudo -u postgres /run/current-system/sw/bin/pg_restore \
-  --list /var/backup/security-upgrade-2026-10/matrix-synapse.dump >/dev/null
-```
-
-Stop the old Stremio container before archiving its state and switching:
-
-```sh
-sudo systemctl stop podman-stremio.service
-sudo tar -C /var/lib -czf /var/backup/security-upgrade-2026-10/stremio.tar.gz stremio
-```
-
-Create and download a Home Assistant backup from its Settings > System > Backups
-page before changing the image. Preserve `/var/lib/esphome` and
-`/var/lib/stremio`; archive them while their containers are stopped if a
-consistent application snapshot is needed. Database dumps and archives on the
-same disk are useful for upgrade rollback; copy them off the NUC for disk recovery.
-
-## Activate and verify
-
-Keep a local console or a second SSH session available on this router. Once
-backups and the build are verified:
-
-```sh
-sudo nixos-rebuild switch --no-write-lock-file --flake .#nuc
-sudo systemctl restart podman-home-assistant.service podman-esphome.service stremio.service
-systemctl --failed
-systemctl is-active beads-dolt stremio
-bd ready --json
-curl --fail http://127.0.0.1:8008/_synapse/admin/v1/server_version
-curl --fail https://vault.goobhub.org/alive
-curl --fail http://192.168.10.1:8123/ >/dev/null
-curl --fail http://192.168.10.1:6052/ >/dev/null
-curl --fail http://192.168.10.1:8091/ >/dev/null
-curl --fail http://127.0.0.1:11470/settings >/dev/null
-curl --fail https://stream.goobhub.org/settings >/dev/null
-dig @192.168.10.1 example.com
-sudo systemctl start postgresqlBackup-matrix-synapse.service
-systemctl status postgresqlBackup-matrix-synapse.service --no-pager
-sudo podman ps --format '{{.Names}} {{.Image}} {{.Status}}'
-```
-
-Use the [audit's compromised-chain checks](security-audit-2026-10-22.md#remediation-and-verification-sequence)
-with each actual runtime. All four compromised test URLs must fail certificate
-verification; `https://example.com/` must succeed. A timeout or unrelated network
-failure is inconclusive. Check Matrix messaging/calling, Vaultwarden login/sync,
-Home Assistant integrations, ESPHome device discovery, and Stremio playback
-(including a transcoded stream) from a LAN client.
-
-From a separate client on WAN `vlan10`, verify TCP 53, 3000, 6052, 8091 and
-8123 cannot connect and DNS UDP 53 does not answer. A test on the NUC itself
-does not exercise inbound firewall interface rules. Keep public HTTPS and
-Matrix media connectivity working. After upgrading the desktop, verify
-`systemctl --user is-active beads-tunnel` and `bd ready --json` there too.
-Reboot in a planned router outage, then
-check `uname -r`, DNS/DHCP/NAT, and `systemctl --failed` again.
-
-Synapse's upstream [upgrade notes](https://element-hq.github.io/synapse/latest/upgrade.html)
-were reviewed for 1.152.0 through 1.163.0. The removed MSC3861/MAS mode and
-the new profile-request assertion are not enabled here. Existing legacy
-MatrixRTC configuration remains supported. Retain the database dump before
-trying a rollback; a NixOS generation rollback alone does not undo database
-migrations. Vaultwarden's [1.37.4 upgrade notes](https://github.com/dani-garcia/vaultwarden/releases/tag/1.37.4)
-also describe obsolete clients and organization API-key rotation if untrusted
-organization administrators had access.
+The October migration kept a verified Synapse dump and a cold Stremio archive under `/var/backup/security-upgrade-2026-10` on the NUC. For future image changes, use the Home Assistant Backups UI and take cold data snapshots for ESPHome and Stremio where consistency requires them. Copy backups off the NUC for disk-loss recovery.
 
 ## Activation and reboot verification, 23 October
 
-The active system is `n15pilan4cygybb6link86a0qkay5pa3`, running NixOS 26.05
+The activated system was `n15pilan4cygybb6link86a0qkay5pa3`, running NixOS 26.05
 and kernel 6.18.57. There are no failed units. Synapse 1.163.0, Vaultwarden
 1.37.4, nginx 1.30.6, native Stremio 4.22.4 on Node 22.23.4, monitoring,
 Home Assistant and ESPHome are active. Beads starts with an explicit shared

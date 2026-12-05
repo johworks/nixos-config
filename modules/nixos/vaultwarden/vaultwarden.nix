@@ -12,13 +12,8 @@ let
   backupDir = "/data/vaultwarden/backups";
 in
 {
-  #####################################################################
-  # 1. Vaultwarden service
-  #####################################################################
-
   systemd.tmpfiles.rules = [
     "d ${backupDir} 0750 vaultwarden vaultwarden -"
-    # Cache dir for restic
     "d /var/cache/restic 0700 root root -"
     "d /var/lib/vw-stage 0700 root root -"
   ];
@@ -30,14 +25,12 @@ in
     dbBackend = "sqlite";
     backupDir = "${backupDir}";
     config = {
-      # Only listen on localhost; nginx will terminate TLS
       ROCKET_ADDRESS = "127.0.0.1";
       ROCKET_PORT = 8222;
       # nginx overwrites this header with its direct client's address.
       IP_HEADER = "X-Real-IP";
       IP_HEADER_TRUSTED_PROXIES = "127.0.0.1";
 
-      # Tell users the external URL is HTTPS
       DOMAIN = "https://${myDomain}";
 
       SIGNUPS_ALLOWED = false;
@@ -51,18 +44,13 @@ in
     restartUnits = [ "vaultwarden.service" ];
   };
 
-  #####################################################################
-  # 2. Nginx reverse‑proxy with ACME
-  #####################################################################
   services.nginx = {
     enable = true;
     virtualHosts."${myDomain}" = {
       forceSSL = true;
       enableACME = true;
 
-      # 1) Admin only on localhost
       locations."/admin" = {
-        # only allow 127.0.0.1 (and maybe your LAN) to hit /admin
         proxyPass = "http://127.0.0.1:8222";
         proxyWebsockets = true;
         extraConfig = ''
@@ -84,19 +72,14 @@ in
     };
   };
 
-  #####################################################################
-  # 4. Firewall
-  #####################################################################
   networking.firewall = {
     allowedTCPPorts = [
       80
       443
     ];
-    # ensure nginx can bind
     enable = true;
   };
 
-  # Keep the public Vaultwarden hostname pointed at the current WAN IP.
   services.ddns.cloudflare.records = [
     {
       name = "vaultwarden";
@@ -105,9 +88,6 @@ in
     }
   ];
 
-  #####################################################################
-  # 5. CLI helpers (generate admin_token hash)
-  #####################################################################
   environment.systemPackages = with pkgs; [
     config.services.vaultwarden.package
     restic
@@ -115,11 +95,6 @@ in
     coreutils
   ];
 
-  #####################################################################
-  # 6. Backup to the cloud (AWS + restic)
-  #####################################################################
-
-  # Encrypted secrets file
   sops.secrets."s3.env" = {
     sopsFile = ./secrets/s3.env;
     format = "dotenv";
@@ -218,10 +193,10 @@ in
   systemd.timers."vw-backup-to-s3" = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
-      OnCalendar = "daily"; # or "03:40", "Mon..Fri 03:40", etc.
+      OnCalendar = "daily";
       RandomizedDelaySec = "1h";
-      Persistent = true; # catch up after downtime
-      Unit = "vw-backup-to-s3.service"; # optional, but explicit
+      Persistent = true;
+      Unit = "vw-backup-to-s3.service";
     };
   };
 

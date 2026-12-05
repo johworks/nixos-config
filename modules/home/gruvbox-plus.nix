@@ -8,8 +8,6 @@ pkgs.stdenv.mkDerivation {
     sha256 = "0381sfksyff009654vky1dlj8jb8wx957cs9rxi88lq7wy38zr0g";
   };
 
-  # We don't want it to unpack the .zip
-  # That will happen in the installPhase below
   dontUnpack = true;
 
   installPhase = ''

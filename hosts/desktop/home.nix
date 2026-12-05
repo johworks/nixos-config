@@ -59,7 +59,6 @@ in
       "desc:Microstep MPG271QX OLED,preferred,2560x0,1"
       ",preferred,auto,auto"
     ];
-    # Keep the usual numbered workspaces on the LG even when the OLED is on.
     workspace = lib.genList (
       n:
       "${toString (n + 1)},monitor:desc:LG Electronics 27GL850${
@@ -87,7 +86,6 @@ in
     Unit.PartOf = lib.mkForce [ "hyprland-session.target" ];
     Install.WantedBy = lib.mkForce [ "hyprland-session.target" ];
   };
-  # A warm focus ring stands apart from the blue ice landscape and inactive windows.
   wayland.windowManager.hyprland.settings.general = {
     border_size = lib.mkForce 4;
     "col.active_border" = lib.mkForce "rgb(ffc857)";
@@ -191,7 +189,6 @@ in
       "x-scheme-handler/sand" = [ "grok-bot.desktop" ];
     };
   };
-  # Replace the existing desktop-generated file with the managed associations.
   xdg.configFile."mimeapps.list".force = true;
 
   # Preserve host keys learned by SSH instead of replacing them with the shared list.

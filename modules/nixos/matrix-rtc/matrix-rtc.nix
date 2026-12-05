@@ -45,15 +45,8 @@ in
         # noise to ICE candidate gathering.
         ips.excludes = [ "10.88.0.0/16" ];
       };
-      # MatrixRTC media flows through LiveKit, so use its embedded TURN
-      # instead of a separate coturn service.
-      # Disabling this restores element call functionality.
-      # We can revisit TURN later with a more explicit configuration.
-      #turn = {
-      #  enabled = true;
-      #  domain = turnDomain;
-      #  udp_port = 3478;
-      #};
+      # LiveKit handles MatrixRTC media and TURN.
+      # Calls worked once the embedded TURN service was disabled.
     };
   };
 

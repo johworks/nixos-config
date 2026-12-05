@@ -1,69 +1,7 @@
-# Private services on the NUC
+# Headscale client recovery
 
-Headscale coordinates the tailnet at `https://headscale.goobhub.org`. nginx
-serves this public HTTPS endpoint using the existing ACME and Cloudflare DDNS
-setup. DDNS creates a DNS-only A record for Headscale, which needs to receive
-Tailscale's protocol upgrade directly. Clients can fall back to Tailscale's DERP
-relays when a direct peer connection is unavailable.
+Keep the existing Headscale enrollment when refreshing a client. A fresh server needs its household account and tagged NUC node enrolled before private services become reachable. Use a single-use key for the NUC and keep it out of command arguments and shell history.
 
-Miniflux listens on loopback. The NUC's Tailscale client runs in userspace, and
-Headscale allows traffic from devices enrolled under `john` to TCP port 8681 on
-the `tag:rss` node. Traffic to the reader uses HTTP inside the WireGuard tunnel.
-Miniflux uses the NUC's PostgreSQL instance and its scheduled database backups.
+On iPhone, open Tailscale's account menu, choose **Log in…**, then **Use custom coordination server** from the options menu. Enter the configured Headscale HTTPS URL and open the login page. Approve the pending device using its Auth ID on the NUC. Keep the pending ID private.
 
-## First activation
-
-Activate the production NUC from the [private household flake](private-household.md).
-After activation, check that the coordination endpoint has a trusted certificate
-and that the local reader is healthy.
-
-```sh
-curl --fail https://headscale.goobhub.org/health
-curl --fail http://127.0.0.1:8681/healthcheck
-```
-
-If the first certificate order runs before public DNS becomes visible, NixOS
-retries the order after 15 minutes. The certificate needs to be trusted before
-enrolling devices.
-
-On the NUC, create the Headscale user and enroll the NUC using a single-use key.
-
-```sh
-sudo headscale users create john
-sudo bash <<'SH'
-set -eu
-umask 077
-key_file=$(mktemp /run/headscale-rss.XXXXXX)
-trap 'rm -f "$key_file"' EXIT
-headscale preauthkeys create --tags tag:rss --expiration 10m > "$key_file"
-tailscale up --login-server=https://headscale.goobhub.org \
-  --hostname=rss --accept-dns=false --accept-routes=false \
-  --auth-key="file:$key_file" --timeout=45s
-SH
-sudo headscale nodes list
-```
-
-Create the Miniflux account interactively while the service is running.
-
-```sh
-sudo -u miniflux env DATABASE_URL='user=miniflux host=/run/postgresql dbname=miniflux' \
-  /run/current-system/sw/bin/miniflux -create-admin
-```
-
-## Enroll an iPhone
-
-Install Tailscale from the App Store. In Tailscale, tap the account icon,
-choose **Log in…**, open the options menu, and select **Use custom coordination
-server**. Enter `https://headscale.goobhub.org` and open the login page.
-Approve the iPhone from the NUC using the Auth ID shown on that page.
-Keep the pending registration ID private.
-
-```sh
-sudo headscale auth register --user john --auth-id '<ID from the iPhone>'
-```
-
-See the [Headscale iOS instructions](https://headscale.goobhub.org/apple).
-
-With the VPN connected, open `http://rss.tail.goobhub.org:8681` in Safari and
-sign in to Miniflux. Test once with Wi-Fi off, then disconnect Tailscale and
-confirm a fresh request to the reader fails.
+A fresh Miniflux database needs an interactive administrator account created as the service user. Verify client access with Wi-Fi disabled and that access stops when the tailnet disconnects.

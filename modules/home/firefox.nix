@@ -11,7 +11,6 @@
     configPath = ".mozilla/firefox";
 
     profiles.default = {
-      # --- Privacy & UX hardening (balanced; avoids common site breakage) ---
       settings = {
         ##### Core privacy / tracking protection
         "browser.contentblocking.category" = "strict";
@@ -48,10 +47,8 @@
         "identity.fxaccounts.enabled" = false;
 
         ##### Dark mode (UI + page content)
-        # Force browser UI to prefer dark:
         "ui.systemUsesDarkTheme" = 1;
-        # Prefer dark for web content when sites support color-scheme:
-        # 0=auto, 1=light, 2=dark, 3=browser; set to 2 to bias pages dark.
+        # Content color scheme 2 prefers dark.
         "layout.css.prefers-color-scheme.content-override" = 2;
 
         ##### New tab layout (keep Topsites, remove the rest)
@@ -60,10 +57,9 @@
         "browser.newtabpage.activity-stream.feeds.section.recommendationProvider" = false;
       };
 
-      # --- Search engines ---
       search = {
         default = "Brave Search";
-        force = true; # enforce our defaults (prevents Firefox from changing them)
+        force = true;
 
         engines = {
           "Brave Search" = {
@@ -80,7 +76,7 @@
             ];
           };
 
-          "ddg".metaData.hidden = false; # ensure visible even if Firefox tries to hide it
+          "ddg".metaData.hidden = false;
 
           "Nix Packages" = {
             urls = [
@@ -103,7 +99,6 @@
           };
         };
 
-        # Optional: set explicit order in the search menu
         order = [
           "Brave Search"
           "ddg"
@@ -111,7 +106,6 @@
         ];
       };
 
-      # --- Extensions ---
       extensions.packages = with inputs.firefox-addons.packages."x86_64-linux"; [
         adnauseam
         darkreader

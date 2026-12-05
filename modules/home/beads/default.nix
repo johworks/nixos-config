@@ -38,7 +38,6 @@ in
         StartLimitIntervalSec = 0;
       };
       Service = {
-        # Hosts need the existing NUC SSH key before they can connect.
         ExecCondition = "${pkgs.coreutils}/bin/test -r ${config.home.homeDirectory}/.ssh/id_ed25519_nuc";
         ExecStart = "${pkgs.openssh}/bin/ssh -NT -o BatchMode=yes -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -i ${config.home.homeDirectory}/.ssh/id_ed25519_nuc -L 127.0.0.1:13307:127.0.0.1:3307 john@192.168.10.1";
         Restart = "always";

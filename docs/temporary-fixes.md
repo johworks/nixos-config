@@ -5,30 +5,7 @@ security setting. Beads is the authority for ownership, evidence, and review
 dates. The inventory links the code to those tasks and explains what a safe
 removal must preserve.
 
-## Review process
-
-- When adding a temporary fix, create an open Beads task with the label
-  `temporary-fix`, a due date, the reason, affected hosts, and an observable
-  removal test. Add it to this inventory and link the task from the code when
-  useful. Do not treat a deliberate ongoing policy as a temporary patch.
-- Review the relevant entries whenever their flake inputs, package versions,
-  or upstream sources change, and at least every 30 days while they remain.
-  Find them with `bd list --label temporary-fix`. The due dates make them
-  visible in Beads; they do not themselves send a notification or run a review.
-- Claim the task before investigating. Record the checked revisions, relevant
-  upstream evidence, actual tests, result and any limitations in its notes.
-  If the fix remains necessary or the result is inconclusive, leave the task
-  open, set its next due date with `bd update <id> --due +30d`, and release the
-  claim. Never infer safety from a version number alone.
-- To retire a fix, test a candidate without that specific workaround, build
-  and check the affected configurations, and verify the behavior below. Keep
-  the task open if a required runtime or physical-host check is unavailable.
-  Remove the entry and close the task only after the removal is verified;
-  checkpoint Beads with `bd dolt commit` after the completed work.
-
-Weekly update preparation records this inventory in its local `report.json` as
-**not reviewed**. It does not check upstream, run the retirement tests, or
-change Beads. A successful build or status-only Signal message is not a review.
+Review workarounds when their dependencies change or their Beads review is due. Record the removal test with the task. Keep intentional trust rules, database pins, and local bindings as policy. A candidate build is not a retirement test.
 
 The CA bundle override allows only the three named emSign roots to be absent
 from NSS input. If present, they are still explicitly distrusted; an unexpected

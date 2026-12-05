@@ -62,7 +62,6 @@
       inputs.nixpkgs.follows = "nixpkgsUnstable";
     };
 
-    # Your Neovim repo as a non-flake input (works fine even if it has no flake)
     shared-nvim = {
       url = "github:johworks/shared-nvim";
       flake = false;
@@ -237,10 +236,8 @@
             '';
       };
 
-      # For NixOS rebuild
       nixosConfigurations = {
 
-        # Intel Laptop
         laptop = mkHost {
           hostName = "laptop";
           nixpkgsInput = nixpkgsUnstable;
@@ -257,7 +254,6 @@
           ];
         };
 
-        # VM for desktop testing
         vm = mkHost {
           hostName = "vm";
           nixpkgsInput = nixpkgsUnstable;
@@ -273,7 +269,6 @@
           ];
         };
 
-        # Desktop host with KDE Plasma
         desktop = mkHost {
           hostName = "desktop";
           nixpkgsInput = nixpkgsUnstable;

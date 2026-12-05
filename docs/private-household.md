@@ -1,16 +1,5 @@
-# Private household configuration
+# Production NUC
 
-The public flake provides `nuc-without-household` for independent evaluation.
-The production `nuc` output lives in the private household flake, which imports
-that base and the Home Assistant modules. Do not activate the public-only base
-on the NUC: it does not contain Home Assistant. Use the private checkout and its
-locked public input for NUC builds and activation.
+The private household flake owns physical NUC activation. This public flake's `nuc-without-household` output exists for independent evaluation. Evaluating the production output requires access to the private checkout and uses its locked public input.
 
-Private repository access is needed on any machine evaluating that flake.
-Private Git hosting limits source access, but Nix copies flake inputs and generated
-configuration into the locally readable Nix store. Credentials must remain in
-SOPS files or other runtime secret storage, never in ordinary Nix or YAML values.
-Removing files from the current public tree does not remove earlier Git history.
-
-The automated update preparer cannot yet compose the private NUC configuration;
-see [automated updates](automated-updates.md). Its NUC runs fail closed.
+Private Git hosting limits source access. Nix stores inputs and generated configuration in locally readable paths. Keep credentials in SOPS or runtime secret storage. Removing a file from the current tree leaves old Git objects intact.

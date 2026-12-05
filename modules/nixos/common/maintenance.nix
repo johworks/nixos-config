@@ -1,6 +1,5 @@
 { lib, ... }:
 {
-  # Keep workstation systems tidy without hiding the policy in ad hoc host settings.
   nix.gc = {
     automatic = lib.mkDefault true;
     dates = lib.mkDefault "weekly";

@@ -6,10 +6,8 @@
 }:
 
 {
-  # Create a media group
   users.groups.media = { };
 
-  # Define a user account. Don't forget to set a password with ‘passwd’.
   users.users.john = {
     isNormalUser = true;
     description = "john";
@@ -23,7 +21,6 @@
   };
 
   home-manager = {
-    # Make HM use the same pkgs as the system
     useGlobalPkgs = true;
     useUserPackages = true;
 
@@ -37,7 +34,6 @@
     backupFileExtension = "backup";
   };
 
-  # Enable the OpenSSH daemon.
   services.openssh = {
     enable = true;
     settings.PasswordAuthentication = false;

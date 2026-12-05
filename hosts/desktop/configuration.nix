@@ -14,7 +14,6 @@
     ../../modules/nixos/common/hyprland.nix
   ];
 
-  # Lanzaboote signs the NixOS boot chain for UEFI Secure Boot.
   boot.loader.systemd-boot.enable = lib.mkForce false;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.lanzaboote = {
@@ -42,7 +41,6 @@
     ''} /boot/loader/entries/windows.conf
   '';
 
-  # Fix for the r8125 NIC issue
   boot.extraModulePackages = [
     (config.boot.kernelPackages.r8125.overrideAttrs (old: {
       # Older r8125 packages skip modules_install and need a certificate;
@@ -59,14 +57,10 @@
 
   networking.hostName = "desktop";
 
-  # Enable networking
   networking.networkmanager.enable = true;
 
-  # Enable the X11 windowing system.
-  # You can disable this if you're only using the Wayland session.
   services.xserver.enable = true;
 
-  # Enable the KDE Plasma Desktop Environment.
   services.displayManager.sddm.enable = true;
   services.desktopManager.plasma6.enable = true;
   programs.hyprlock.enable = true;
@@ -74,16 +68,13 @@
   # Keep the session bus unchanged during the security upgrade; migrate separately.
   services.dbus.implementation = "dbus";
 
-  # Configure keymap in X11
   services.xserver.xkb = {
     layout = "us";
     variant = "";
   };
 
-  # Enable CUPS to print documents.
   services.printing.enable = true;
 
-  # Enable sound with pipewire.
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
@@ -93,7 +84,6 @@
     pulse.enable = true;
   };
 
-  # Define a user account. Don't forget to set a password with `passwd`.
   users.users.john = {
     isNormalUser = true;
     description = "john";
@@ -113,13 +103,11 @@
     };
   };
 
-  # Install firefox.
   programs.firefox.enable = true;
 
   # Steam also enables the 32-bit Mesa drivers needed by older games.
   programs.steam.enable = true;
 
-  # List packages installed in system profile.
   environment.systemPackages = with pkgs; [
     vim
     git
@@ -129,11 +117,7 @@
     (pkgs.callPackage ./grok-bot.nix { })
   ];
 
-  # Enable the OpenSSH daemon.
   services.openssh.enable = true;
 
-  # This value determines the NixOS release from which the default
-  # settings for stateful data, like file locations and database versions
-  # on your system were taken.
   system.stateVersion = "25.11";
 }

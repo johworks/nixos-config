@@ -2,7 +2,6 @@
 {
   imports = [ ./security.nix ];
 
-  # Keep the repo-wide system defaults in one obvious place.
   time.timeZone = "America/New_York";
 
   i18n.defaultLocale = "en_US.UTF-8";

@@ -4,15 +4,14 @@
   systemd.network.enable = true;
 
   networking = {
-    networkmanager.enable = false; # use networkd for VLANs
-    useNetworkd = true; # networkd handles VLANs + router config
+    networkmanager.enable = false;
+    useNetworkd = true;
     useDHCP = false;
     hostName = "john-nuc";
   };
 
-  # Create VLAN interfaces on top of enp1s0
   systemd.network.netdevs = {
-    # WAN
+    # WAN uplink.
     "10-vlan10" = {
       netdevConfig = {
         Name = "vlan10";
@@ -20,7 +19,6 @@
       };
       vlanConfig.Id = 10;
     };
-    # LAN
     "20-vlan20" = {
       netdevConfig = {
         Name = "vlan20";
@@ -30,9 +28,7 @@
     };
   };
 
-  # Attach VLAN to parent NIC & assign addressing
   systemd.network.networks = {
-    # Parent/trunk interface: no IP here, just carries VLANs
     "10-enp1s0" = {
       matchConfig.Name = "enp1s0";
       networkConfig = {
@@ -40,22 +36,20 @@
           "vlan10"
           "vlan20"
         ];
-        LinkLocalAddressing = "no"; # rely on VLAN interfaces
+        LinkLocalAddressing = "no";
       };
     };
 
-    # VLAN 10 interface (WAN)
     "20-vlan10" = {
       matchConfig.Name = "vlan10";
-      DHCP = "ipv4"; # get an IP from WAN
+      DHCP = "ipv4";
       networkConfig.IPv6AcceptRA = false;
       networkConfig.IPv6SendRA = false;
       networkConfig.LinkLocalAddressing = "no";
-      dhcpV4Config.UseDNS = false; # ignore ISP DNS
+      dhcpV4Config.UseDNS = false;
       linkConfig.RequiredForOnline = "routable";
     };
 
-    # VLAN 20 interface (LAN)
     "20-vlan20" = {
       matchConfig.Name = "vlan20";
       address = [ "192.168.10.1/24" ];
@@ -68,12 +62,10 @@
 
   boot.kernel.sysctl = {
     "net.ipv4.ip_forward" = "1";
-    # Disable IPv6 globally for now.
     "net.ipv6.conf.all.disable_ipv6" = 1;
     "net.ipv6.conf.default.disable_ipv6" = 1;
   };
 
-  # NAT between LAN (vlan20) and WAN (vlan10)
   networking.nat = {
     enable = true;
     externalInterface = "vlan10";
@@ -88,7 +80,6 @@
     uploadMbit = 285;
   };
 
-  # DoH + DoT
   services.stubby = {
     enable = true;
     # Keep resolver policy explicit instead of building Stubby's example at eval time.
@@ -103,12 +94,10 @@
       idle_timeout = 10000;
       log_level = "GETDNS_LOG_NOTICE";
       upstream_recursive_servers = [
-        # Cloudflare
         {
           address_data = "1.1.1.1";
           tls_auth_name = "cloudflare-dns.com";
         }
-        # Quad9
         {
           address_data = "9.9.9.9";
           tls_auth_name = "dns.quad9.net";
@@ -121,7 +110,6 @@
     };
   };
 
-  # DNS + DHCP
   services.dnsmasq = {
     enable = true;
     settings = {
@@ -130,26 +118,22 @@
         "vlan20"
         "lo"
       ];
-      # vlan 20 can appear slightly after dnsmasq during boot; synamic binding
+      # vlan20 can appear after dnsmasq during boot. Dynamic binding
       # avoids startup failures on reboot while still restricting interfaces.
       bind-dynamic = true;
 
-      # DNS config
       domain-needed = true;
       bogus-priv = true;
       no-resolv = true;
-      server = [ "127.0.0.1#8053" ]; # -> stubby
+      server = [ "127.0.0.1#8053" ];
 
-      # DHCP pool for LAN
       dhcp-range = "192.168.10.50,192.168.10.200,24h";
 
-      # Tell clients to send traffic to the router, and DNS here
       dhcp-option = [
-        "option:router,192.168.10.1" # NUC LAN IP
-        "option:dns-server,192.168.10.1" # NUC DNS
+        "option:router,192.168.10.1"
+        "option:dns-server,192.168.10.1"
       ];
 
-      # Make local names work
       domain = "lan";
       expand-hosts = true;
     };
@@ -170,6 +154,5 @@
     ];
   };
 
-  # Use stubby locally instead of ISP-provided resolvers
   networking.nameservers = [ "127.0.0.1" ];
 }
