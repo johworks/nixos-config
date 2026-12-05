@@ -1,5 +1,12 @@
-# NixOS and Home Manager
+# NixOS workstation configurations
 
-This flake provides the desktop, laptop, and VM configurations and their lab tools. The private household flake owns the production NUC and exposes these workstation outputs alongside it.
+NixOS and Home Manager configurations for a desktop and laptop, with QEMU guests for trying changes before applying them to physical hardware.
 
-[Agent preferences](AGENTS.md) · [Update policy](docs/automated-updates.md) · [VM lab](docs/nixos-lab.md)
+| Flake output | Configuration |
+| --- | --- |
+| `desktop` | KDE Plasma and Hyprland workstation |
+| `laptop` | Hyprland laptop |
+| `vm` | General NixOS test guest |
+| `hyprland-lab` | Guest for testing Hyprland sessions and appearance |
+
+[NixOS VM lab](docs/nixos-lab.md) · [Hyprland lab](docs/hyprland-lab.md)
