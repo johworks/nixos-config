@@ -1,6 +1,6 @@
 # Desktop security upgrade, October 2026
 
-Tracks `nixos-uez`, following the [audit](security-audit-2026-10-22.md).
+Tracks `nixos-uez`, following the October 2026 security audit.
 The desktop was activated and reboot-verified on 23 October 2026.
 
 ## Prepared changes
@@ -72,5 +72,3 @@ This does not certify every dependency copy. Older ensurepip bundles remain
 in Steam's 32-bit Python library dependency and a GStreamer documentation tool;
 follow-up `nixos-nzf` records their scope and the direct-interpreter test.
 Steam's normal Python executable selects the patched native interpreter.
-The NUC kernel reboot is also verified; its remaining application and WAN
-checks are listed in the [NUC upgrade](security-upgrade-nuc-2026-10.md).
